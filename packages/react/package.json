@@ -1,0 +1,68 @@
+{
+  "name": "@renderwise/react",
+  "version": "0.0.0",
+  "description": "React fiber adapter for RenderWise (dev only). The only package that touches React internals.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": [
+    "./dist/init.js",
+    "./dist/init.cjs"
+  ],
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./init": {
+      "import": {
+        "types": "./dist/init.d.ts",
+        "default": "./dist/init.js"
+      },
+      "require": {
+        "types": "./dist/init.d.cts",
+        "default": "./dist/init.cjs"
+      }
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup"
+  },
+  "dependencies": {
+    "@renderwise/core": "workspace:*"
+  },
+  "keywords": [
+    "react",
+    "nextjs",
+    "react-performance",
+    "rerender",
+    "why-did-you-render",
+    "react-devtools",
+    "devtools",
+    "profiler",
+    "debugging",
+    "render-tracking",
+    "web-performance",
+    "typescript"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fouadmo1223/renderwise.git",
+    "directory": "packages/react"
+  },
+  "homepage": "https://github.com/fouadmo1223/renderwise#readme",
+  "bugs": {
+    "url": "https://github.com/fouadmo1223/renderwise/issues"
+  }
+}

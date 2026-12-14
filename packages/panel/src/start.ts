@@ -1,0 +1,121 @@
+import { EventStore, type EditorId, type PrivacyMode } from "@renderwise/core";
+import { FiberHookSource } from "@renderwise/react";
+import { createPanel, type PanelHandle } from "./panel";
+
+export interface RenderWiseOptions {
+  enabled?: boolean;
+  position?: "bottom-right" | "bottom-left" | "top-right" | "top-left";
+  theme?: "dark" | "light";
+  hotkey?: string;
+  privacy?: PrivacyMode;
+  maxEvents?: number;
+  /** Makes "Used at file:line" links open your editor. `root` = absolute folder the dev server serves. */
+  editor?: { name?: EditorId; root?: string };
+  /** Receives non-fatal problems (hook not found, unexpected fiber shape, internal errors). */
+  onWarning?: (message: string) => void;
+}
+
+/** Documentation for every option. Typed as Record<keyof ...>, so a new option must be documented. The README is generated from this. */
+export const OPTION_DOCS: Record<
+  keyof RenderWiseOptions,
+  { type: string; default: string; description: string }
+> = {
+  enabled: {
+    type: "boolean",
+    default: "true",
+    description:
+      "Set false to turn everything off. It is always off in production builds anyway.",
+  },
+  position: {
+    type: '"bottom-right" | "bottom-left" | "top-right" | "top-left"',
+    default: '"bottom-right"',
+    description: "Where the pill starts. You can drag the open panel anywhere.",
+  },
+  theme: { type: '"dark" | "light"', default: '"dark"', description: "Panel colors." },
+  hotkey: {
+    type: "string",
+    default: '"Alt+Shift+R"',
+    description: "Opens and closes the panel.",
+  },
+  privacy: {
+    type: '"shape" | "values"',
+    default: '"shape"',
+    description:
+      "shape records only types (safe). values also records short previews, so the panel can show before → after. Sensitive prop names (password, token, secret, …) are always masked.",
+  },
+  maxEvents: {
+    type: "number",
+    default: "5000",
+    description: "How many renders to keep. The oldest are dropped first.",
+  },
+  editor: {
+    type: "{ name?: EditorId; root?: string }",
+    default: "none",
+    description:
+      "Makes the “Used at file:line” links open your editor. name: vscode (default), vscode-insiders, cursor, windsurf or webstorm. root: the absolute folder your dev server serves.",
+  },
+  onWarning: {
+    type: "(message: string) => void",
+    default: "console.warn",
+    description:
+      "Receives non-fatal problems (hook not found, unexpected React internals).",
+  },
+};
+
+export interface RenderWiseInstance {
+  store: EventStore;
+  panel: PanelHandle;
+  pause(): void;
+  resume(): void;
+  clear(): void;
+  stop(): void;
+}
+
+/**
+ * Starts tracking and shows the panel. Returns null (and does nothing) in production,
+ * on the server, or when enabled === false. Import "@renderwise/react/init" BEFORE react-dom.
+ */
+export function startRenderWise(opts: RenderWiseOptions = {}): RenderWiseInstance | null {
+  if (opts.enabled === false || typeof document === "undefined") return null;
+  const warn = opts.onWarning ?? ((m: string) => console.warn(`[RenderWise] ${m}`));
+  const store = new EventStore({ maxEvents: opts.maxEvents ?? 5000 });
+  const source = new FiberHookSource({
+    onBatch: (b) => store.add(b),
+    privacy: opts.privacy ?? "shape",
+    onUnavailable: (r) => warn(`tracking unavailable: ${r}`),
+    onError: (e) => warn(`internal error: ${e instanceof Error ? e.message : String(e)}`),
+  });
+  if (!source.start()) return null;
+  let paused = false;
+  const controls = {
+    pause: () => {
+      paused = true;
+      source.pause();
+      store.pause();
+    },
+    resume: () => {
+      paused = false;
+      source.resume();
+      store.resume();
+    },
+    clear: () => store.clear(),
+    isPaused: () => paused,
+  };
+  const panel = createPanel(store, {
+    position: opts.position,
+    theme: opts.theme,
+    hotkey: opts.hotkey,
+    editor: opts.editor,
+    controls,
+  });
+  return {
+    store,
+    panel,
+    ...controls,
+    stop() {
+      source.dispose();
+      panel.destroy();
+      store.dispose();
+    },
+  };
+}
