@@ -48,6 +48,10 @@ button:focus-visible, .dd-btn:focus-visible, .row:focus-visible, .row-i:focus-vi
 .tile b { font-size:20px; line-height:1.2 } .tile b small { font-size:11px; font-weight:500; color:var(--muted) }
 .tile span { color:var(--muted); font-size:11.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .tile.bad b, .bad-t { color: var(--bad) } .tile.warn b { color: var(--warn) }
+.card.cmp { margin-top:8px } .cmp p { margin:0 0 8px } .btnrow { display:flex; gap:8px; margin-top:8px }
+.cmp-l { margin-bottom:8px } .cmp-l b { display:block; margin-bottom:2px } .good-t { color:var(--good) }
+.cmp-row { display:flex; align-items:center; gap:10px; padding:3px 0 } .cmp-row .name { flex:1 }
+.chg { font-weight:700; font-size:11.5px } .chg.better { color:var(--good) } .chg.worse { color:var(--bad) } .chg.new, .chg.gone { color:var(--warn) }
 .sech { margin:16px 0 6px; font-weight:700; font-size:12.5px } .sech .muted { font-weight:400 }
 .prob { display:flex; align-items:center; gap:10px; width:100%; text-align:left; padding:8px 10px; margin-bottom:6px; background:var(--panel); border-radius:9px; }
 .prob .pt { flex:1; min-width:0 } .prob .go { color:var(--accent); white-space:nowrap }

@@ -1,0 +1,170 @@
+# RenderWise
+
+Find out **why** your React components re-render, **where** in your code, **how much** it costs and **how to fix it**, in plain language, inside your app.
+
+The React DevTools Profiler tells you _that_ something rendered. RenderWise tells you _why_, says how sure it is, and explains the fix. It never invents a cause: if it can't tell, it says "unknown".
+
+> **Status: early (0.0.x), not on npm yet.** Verified on React 18.3 and 19.3 (jsdom tests) and in the Vite demo. Next.js support is not built yet. Development builds only.
+
+## What you get
+
+A small floating panel in your app (press **Alt+Shift+R**) with three tabs:
+
+- **Overview**: a plain verdict ("4 problems found"), tiles for total and wasted renders, time spent, slowest render, and the components that render the most.
+- **Components**: every component with renders, **wasted** renders, its main reason, average and total ms. Click one to see stats, a render timeline, why it re-rendered, which props changed, and **every single render** (tap one to see exactly why it happened and, with `privacy: "values"`, the before → after values).
+- **Issues**: each problem explained as _what happened, why, what it costs, how to fix it, when NOT to fix it, how to check it worked_.
+
+- **Before / after**: save a baseline, make your fix, repeat the same actions, and the Overview tells you what got better or worse and which issues were fixed.
+- **Export**: one click downloads a JSON report (counts, causes and issues only: no prop values, no file paths) you can share or attach to a pull request.
+
+Every component also shows **Used at file:line**, a link that opens your editor at that line.
+
+"Wasted" means a re-render where nothing meaningful changed for that component: only its parent rendered, or a prop was recreated with identical content.
+
+## Try it
+
+Requirements: Node 20+ and pnpm.
+
+```bash
+pnpm install
+pnpm dev            # demo at http://localhost:5173
+```
+
+In the demo, bump the counter a few times and read the red notes on the page and the **Issues** tab. Tick **Apply fixes**, press **Clear** in the panel, bump again and compare. The **Playground** at the bottom lets you change a card's props and watch why it re-rendered.
+
+## Use it in your app
+
+### Install
+
+RenderWise is a **development tool**, so install it as a **dev dependency** (`-D`), never as a normal dependency:
+
+```bash
+npm i -D renderwise
+# or
+pnpm add -D renderwise
+yarn add -D renderwise
+bun add -d renderwise
+```
+
+(Not published to npm yet. Until it is, use the packages in this repo.) It needs `react` and `react-dom` 18 or 19, which your app already has.
+
+### Set it up
+
+```tsx
+// main.tsx. The FIRST import must be the init: it installs the hook before react-dom loads.
+import "renderwise/init";
+import { startRenderWise } from "renderwise";
+import { createRoot } from "react-dom/client";
+import { App } from "./App";
+
+startRenderWise({
+  privacy: "values", // optional: show before → after values
+  editor: { name: "vscode", root: "/absolute/path/to/your/app" }, // optional: open-in-editor links
+});
+
+createRoot(document.getElementById("root")!).render(<App />);
+```
+
+`startRenderWise` does nothing in production builds, on the server, or when `enabled: false`, so it can never affect your users. Because it is a dev dependency, make sure your production build does not need it installed: either let your CI install dev dependencies (the usual default), or load it only in development:
+
+```tsx
+// main.tsx (Vite). Loads RenderWise only in dev, so production bundles never include it.
+// Untested so far: the plain version above is the one verified in this repo.
+if (import.meta.env.DEV) {
+  await import("renderwise/init"); // must finish BEFORE react-dom is loaded
+  const { startRenderWise } = await import("renderwise");
+  startRenderWise();
+}
+const { createRoot } = await import("react-dom/client");
+```
+
+
+### Options
+
+<!-- AUTO:options:start -->
+| Option | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `enabled` | `boolean` | `true` | Set false to turn everything off. It is always off in production builds anyway. |
+| `position` | `"bottom-right" \| "bottom-left" \| "top-right" \| "top-left"` | `"bottom-right"` | Where the pill starts. Drag the closed pill to the left or right edge; the spot is remembered. |
+| `theme` | `"dark" \| "light"` | `"dark"` | Panel colors. |
+| `hotkey` | `string` | `"Alt+Shift+R"` | Opens and closes the panel. |
+| `privacy` | `"shape" \| "values"` | `"shape"` | shape records only types (safe). values also records short previews, so the panel can show before → after. Sensitive prop names (password, token, secret, …) are always masked. |
+| `maxEvents` | `number` | `5000` | How many renders to keep. The oldest are dropped first. |
+| `editor` | `{ name?: EditorId; root?: string }` | `none` | Makes the “Used at file:line” links open your editor. name: vscode (default), vscode-insiders, cursor, windsurf or webstorm. root: the absolute folder your dev server serves. |
+| `onWarning` | `(message: string) => void` | `console.warn` | Receives non-fatal problems (hook not found, unexpected React internals). |
+<!-- AUTO:options:end -->
+
+## How the "why" works
+
+RenderWise reads React's own data after each commit (through the DevTools global hook) and only reports what it can see:
+
+| Cause              | How it is known                                 | Confidence |
+| ------------------ | ----------------------------------------------- | ---------- |
+| Its own state      | a `useState` / `useReducer` value changed       | confirmed  |
+| A context it reads | a `useContext` value changed                    | confirmed  |
+| Its props          | a prop has a new value or a new reference       | confirmed  |
+| Its parent         | the parent rendered and passed a new props object | probable   |
+| Unknown            | nothing observable explains the render          | unknown    |
+
+Memoization is never recommended blindly: every fix says when **not** to apply it.
+
+## Issue rules
+
+<!-- AUTO:rules:start -->
+| Rule | Severity | Confidence | Fires when |
+| --- | --- | --- | --- |
+| `unstable-prop` | high | confirmed | a memo component re-rendered at least 3 times because an object/array prop got a new reference with identical content |
+| `unstable-callback` | medium | probable | a memo component's function prop changed reference at least 3 times |
+| `parent-driven-render` | low / medium | probable | a non-memo component re-rendered at least 3 times only because its parent rendered (medium when it averages 1 ms or more) |
+| `frequent-renders` | medium / high | confirmed | a component updated 20 or more times (high at 60+) |
+| `slow-render` | medium / high | confirmed | its slowest render took 16 ms or more (high at 48 ms+) |
+<!-- AUTO:rules:end -->
+
+## Privacy
+
+Default mode `shape` records only types (for example "object"), never values. Mode `values` records short previews so the panel can show before → after. Props named like `password`, `token`, `secret`, `authorization`, `cookie`, `api key`, `session` or `credential` are always masked. Everything runs in the browser; nothing is sent anywhere.
+
+## Packages
+
+<!-- AUTO:packages:start -->
+| Package | Version | What it is |
+| --- | --- | --- |
+| `@renderwise/core` | 0.0.0 | Framework-independent event schema, redaction and store for RenderWise |
+| `@renderwise/react` | 0.0.0 | React fiber adapter for RenderWise (dev only). The only package that touches React internals. |
+| `@renderwise/panel` | 0.0.0 | Floating developer panel for RenderWise (vanilla DOM in a Shadow root, so it is never tracked itself) |
+<!-- AUTO:packages:end -->
+
+## Develop
+
+```bash
+pnpm install
+pnpm dev        # run the demo
+pnpm test       # core, React 18, React 19, panel, demo end-to-end, README check
+pnpm lint
+pnpm build
+pnpm readme     # regenerate the generated README sections
+```
+
+The README tables above are generated from the code. `pnpm test` fails if they are out of date; run `pnpm readme` to fix them.
+
+## Known limitations
+
+- Development builds only. Production builds do nothing.
+- Only committed renders are seen, not renders React discarded.
+- Component names come from `displayName` or the function name. Bundlers can rename `const X = memo(function X() {})` to `X2`; declare the function separately instead.
+- Hook state changes are reported by hook index, because React does not expose hook names at runtime.
+- **Used at** shows where a component is written in JSX (the call site), not where its function is defined, and only the first place it was used. React 18 needs the JSX source transform (Vite's React plugin adds it in dev).
+- The `webstorm://` link format is not verified yet.
+- Tested in jsdom only so far. Real-browser, Next.js (App Router and Pages Router) and React Compiler behavior are not verified.
+
+## Roadmap
+
+- Open files in the editor directly, without a browser prompt (Vite plugin)
+- Regression checks in CI from exported reports
+- Next.js App Router and Pages Router support
+- HTML report export, timeline, custom rules API
+- Hook and static analysis, publish `renderwise` to npm
+
+## Repository
+
+<https://github.com/fouadmo1223/renderwise> · License: MIT

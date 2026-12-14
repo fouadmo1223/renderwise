@@ -49,5 +49,6 @@
   "homepage": "https://github.com/fouadmo1223/renderwise#readme",
   "bugs": {
     "url": "https://github.com/fouadmo1223/renderwise/issues"
-  }
+  },
+  "private": true
 }

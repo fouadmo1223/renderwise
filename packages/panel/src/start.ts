@@ -29,7 +29,8 @@ export const OPTION_DOCS: Record<
   position: {
     type: '"bottom-right" | "bottom-left" | "top-right" | "top-left"',
     default: '"bottom-right"',
-    description: "Where the pill starts. You can drag the open panel anywhere.",
+    description:
+      "Where the pill starts. Drag the closed pill to the left or right edge; the spot is remembered.",
   },
   theme: { type: '"dark" | "light"', default: '"dark"', description: "Panel colors." },
   hotkey: {

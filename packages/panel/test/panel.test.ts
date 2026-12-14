@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { afterEach, describe, expect, it } from "vitest";
 import { EventStore, type RenderEvent } from "@renderwise/core";
 import { createPanel, type PanelHandle } from "../src/panel";
@@ -386,5 +387,51 @@ describe("panel", () => {
     pe("pointerup", 800, 400, window);
     expect(root.style.top).toBe(before);
     expect(root.style.left).toBe("16px");
+  });
+
+  it("before/after: save a baseline, fix, and the overview says Better", async () => {
+    sessionStorage.clear();
+    const store = new EventStore();
+    const sr = mount(store);
+    store.add([ev("Card", "mount"), ...Array.from({ length: 8 }, () => ev("Card"))]);
+    await new Promise((r) => setTimeout(r, 260));
+    click(sr.querySelector("[data-act=open]"));
+    expect(sr.querySelector(".cmp")?.textContent).toContain("Save baseline");
+    click(sr.querySelector("[data-act=baseline]"));
+    expect(sessionStorage.getItem("renderwise:baseline")).toContain("renderwise-report");
+    click(sr.querySelector("[data-act=clear]"));
+    store.add([ev("Card", "mount"), ev("Card")]);
+    await new Promise((r) => setTimeout(r, 260));
+    const text = sr.querySelector(".body")?.textContent ?? "";
+    expect(text).toContain("Better than the baseline");
+    expect(text).toContain("Fixed");
+    click(sr.querySelector("[data-act=baseline-clear]"));
+    expect(sessionStorage.getItem("renderwise:baseline")).toBeNull();
+  });
+
+  it("export downloads a JSON report without throwing", async () => {
+    const store = new EventStore();
+    const sr = mount(store);
+    store.add([ev("Card", "mount"), ev("Card")]);
+    await tick();
+    click(sr.querySelector("[data-act=open]"));
+    const made: Blob[] = [];
+    (URL as any).createObjectURL = (b: Blob) => (made.push(b), "blob:x");
+    (URL as any).revokeObjectURL = () => undefined;
+    const names: string[] = [];
+    HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
+      names.push(this.download);
+    };
+    click(sr.querySelector("[data-act=export]"));
+    expect(names[0]).toMatch(/^renderwise-report-\d+\.json$/);
+    expect(made).toHaveLength(1);
+    const text = await new Promise<string>((res) => {
+      const fr = new FileReader();
+      fr.onload = () => res(String(fr.result));
+      fr.readAsText(made[0]!);
+    });
+    const json = JSON.parse(text);
+    expect(json.format).toBe("renderwise-report");
+    expect(json.components[0].name).toBe("Card");
   });
 });

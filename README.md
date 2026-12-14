@@ -14,6 +14,9 @@ A small floating panel in your app (press **Alt+Shift+R**) with three tabs:
 - **Components**: every component with renders, **wasted** renders, its main reason, average and total ms. Click one to see stats, a render timeline, why it re-rendered, which props changed, and **every single render** (tap one to see exactly why it happened and, with `privacy: "values"`, the before → after values).
 - **Issues**: each problem explained as _what happened, why, what it costs, how to fix it, when NOT to fix it, how to check it worked_.
 
+- **Before / after**: save a baseline, make your fix, repeat the same actions, and the Overview tells you what got better or worse and which issues were fixed.
+- **Export**: one click downloads a JSON report (counts, causes and issues only: no prop values, no file paths) you can share or attach to a pull request.
+
 Every component also shows **Used at file:line**, a link that opens your editor at that line.
 
 "Wasted" means a re-render where nothing meaningful changed for that component: only its parent rendered, or a prop was recreated with identical content.
@@ -31,12 +34,26 @@ In the demo, bump the counter a few times and read the red notes on the page and
 
 ## Use it in your app
 
-RenderWise is not published yet (planned: `npm i -D renderwise`). The API today:
+### Install
+
+RenderWise is a **development tool**, so install it as a **dev dependency** (`-D`), never as a normal dependency:
+
+```bash
+npm i -D renderwise
+# or
+pnpm add -D renderwise
+yarn add -D renderwise
+bun add -d renderwise
+```
+
+(Not published to npm yet. Until it is, use the packages in this repo.) It needs `react` and `react-dom` 18 or 19, which your app already has.
+
+### Set it up
 
 ```tsx
 // main.tsx. The FIRST import must be the init: it installs the hook before react-dom loads.
-import "@renderwise/react/init";
-import { startRenderWise } from "@renderwise/panel";
+import "renderwise/init";
+import { startRenderWise } from "renderwise";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 
@@ -48,7 +65,19 @@ startRenderWise({
 createRoot(document.getElementById("root")!).render(<App />);
 ```
 
-`startRenderWise` does nothing in production builds, on the server, or when `enabled: false`.
+`startRenderWise` does nothing in production builds, on the server, or when `enabled: false`, so it can never affect your users. Because it is a dev dependency, make sure your production build does not need it installed: either let your CI install dev dependencies (the usual default), or load it only in development:
+
+```tsx
+// main.tsx (Vite). Loads RenderWise only in dev, so production bundles never include it.
+// Untested so far: the plain version above is the one verified in this repo.
+if (import.meta.env.DEV) {
+  await import("renderwise/init"); // must finish BEFORE react-dom is loaded
+  const { startRenderWise } = await import("renderwise");
+  startRenderWise();
+}
+const { createRoot } = await import("react-dom/client");
+```
+
 
 ### Options
 
@@ -56,7 +85,7 @@ createRoot(document.getElementById("root")!).render(<App />);
 | Option | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `enabled` | `boolean` | `true` | Set false to turn everything off. It is always off in production builds anyway. |
-| `position` | `"bottom-right" \| "bottom-left" \| "top-right" \| "top-left"` | `"bottom-right"` | Where the pill starts. You can drag the open panel anywhere. |
+| `position` | `"bottom-right" \| "bottom-left" \| "top-right" \| "top-left"` | `"bottom-right"` | Where the pill starts. Drag the closed pill to the left or right edge; the spot is remembered. |
 | `theme` | `"dark" \| "light"` | `"dark"` | Panel colors. |
 | `hotkey` | `string` | `"Alt+Shift+R"` | Opens and closes the panel. |
 | `privacy` | `"shape" \| "values"` | `"shape"` | shape records only types (safe). values also records short previews, so the panel can show before → after. Sensitive prop names (password, token, secret, …) are always masked. |
@@ -131,10 +160,10 @@ The README tables above are generated from the code. `pnpm test` fails if they a
 ## Roadmap
 
 - Open files in the editor directly, without a browser prompt (Vite plugin)
-- Before / after comparison and regression detection
+- Regression checks in CI from exported reports
 - Next.js App Router and Pages Router support
-- Timeline, export to JSON / HTML, custom rules API
-- Hook and static analysis, publish to npm as `renderwise`
+- HTML report export, timeline, custom rules API
+- Hook and static analysis, publish `renderwise` to npm
 
 ## Repository
 

@@ -14,3 +14,15 @@ export {
   type Severity,
 } from "./issues";
 export * from "./locate";
+export {
+  wastedRenders,
+  buildReport,
+  compareReports,
+  isReport,
+  type Report,
+  type ReportComponent,
+  type ReportIssue,
+  type Comparison,
+  type ComponentChange,
+  type Change,
+} from "./report";

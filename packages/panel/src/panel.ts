@@ -1,5 +1,11 @@
 import {
+  buildReport,
+  compareReports,
+  isReport,
+  wastedRenders,
   detectIssues,
+  type Comparison,
+  type Report,
   summarize,
   type ComponentSummary,
   type EventStore,
@@ -84,15 +90,7 @@ const causeShort = (key: string) =>
     .map((k) => (k === "unknown" ? "unknown" : k))
     .join(" + ");
 
-/**
- * "Wasted" = re-renders that very likely changed nothing for this component:
- * (a) only its parent re-rendered, or (b) a prop got a new reference but identical content.
- * Max over props avoids double counting when several props change in one render.
- */
-function wasted(s: ComponentSummary): number {
-  const same = s.props.reduce((m, p) => Math.max(m, p.sameContent), 0);
-  return Math.min(s.updates, s.parentOnlyUpdates + same);
-}
+const wasted = wastedRenders;
 function dominantCause(s: ComponentSummary): string | null {
   const e = Object.entries(s.causeCounts).sort((a, b) => b[1] - a[1])[0];
   return e ? e[0] : null;
@@ -236,6 +234,40 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
       if (v !== null) return `[${a}="${v.replace(/["\\]/g, "\\$&")}"]`;
     }
     return null;
+  };
+  // Saved baseline for before/after comparison (kept for this browser tab only).
+  let baseline: Report | null = null;
+  try {
+    const raw = JSON.parse(sessionStorage.getItem("renderwise:baseline") || "null");
+    if (isReport(raw)) baseline = raw;
+  } catch {
+    /* storage can be unavailable */
+  }
+  const saveBaseline = (r: Report | null) => {
+    baseline = r;
+    try {
+      if (r) sessionStorage.setItem("renderwise:baseline", JSON.stringify(r));
+      else sessionStorage.removeItem("renderwise:baseline");
+    } catch {
+      /* ignore */
+    }
+  };
+  const currentReport = () => buildReport(summaries, issues);
+  const exportReport = () => {
+    try {
+      const r = currentReport();
+      const blob = new Blob([JSON.stringify(r, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `renderwise-report-${r.createdAt.slice(0, 16).replace(/[-:T]/g, "")}.json`;
+      shadow.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      /* downloads can be blocked */
+    }
   };
   let events: RenderEvent[] = [];
   let summaries: ComponentSummary[] = [];
@@ -522,9 +554,51 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
       <p class="links">${i.docs.map((d) => `<a href="${esc(d.url)}" target="_blank" rel="noreferrer noopener">${esc(d.label)}</a>`).join(" · ")}<button class="link" data-gocomp="${esc(summaries.find((s) => s.name === i.component)?.key ?? "")}">Show component data →</button></p></div>`;
   }
 
+  const CHG: Record<string, string> = {
+    better: "Better",
+    worse: "Worse",
+    same: "Same",
+    new: "New",
+    gone: "Gone",
+  };
+  const pctTxt = (n: number | null) => (n === null ? "–" : `${n}%`);
+  function compareSection(): string {
+    if (!baseline)
+      return `<div class="sech">Before / after <span class="muted">(prove a fix worked)</span></div>
+        <div class="card cmp"><p>1. Do some actions in your app, then press <b>Save baseline</b>.<br/>2. Press <b>Clear</b>, make your fix, and do the <b>same actions</b> again.<br/>3. Come back here to see what got better or worse.</p>
+        <div class="btnrow"><button data-act="baseline">Save baseline</button></div></div>`;
+    const c: Comparison = compareReports(baseline, currentReport());
+    const verdict = {
+      better: ["ok", "Better than the baseline"],
+      worse: ["bad", "Worse than the baseline"],
+      mixed: ["warn", "Mixed: some things improved, some got worse"],
+      same: ["", "No clear change yet"],
+    }[c.verdict];
+    const list = (title: string, arr: { title: string }[], cls: string) =>
+      arr.length
+        ? `<div class="cmp-l"><b class="${cls}">${title} (${arr.length})</b>${arr
+            .slice(0, 5)
+            .map((i) => `<div class="small">${esc(i.title)}</div>`)
+            .join("")}</div>`
+        : "";
+    const rows = c.components
+      .filter((x) => x.change !== "same")
+      .slice(0, 8)
+      .map(
+        (x) =>
+          `<div class="cmp-row"><span class="name">${esc(x.name)}</span><span class="muted small num">wasted ${pctTxt(x.wastedPctBefore)} → ${pctTxt(x.wastedPctAfter)}</span><span class="chg ${x.change}">${CHG[x.change]}</span></div>`,
+      )
+      .join("");
+    return `<div class="sech">Before / after <span class="muted">(vs. baseline saved ${esc(baseline.createdAt.slice(11, 16))} UTC)</span></div>
+      <div class="hero ${verdict[0]}"><b>${verdict[1]}</b><span>Baseline: ${baseline.totals.renders} renders, ${baseline.totals.wasted} wasted, ${baseline.totals.issues} issues · Now: ${currentReport().totals.renders} renders, ${currentReport().totals.wasted} wasted, ${currentReport().totals.issues} issues</span></div>
+      <div class="card cmp">${list("Fixed", c.fixed, "good-t")}${list("New problems", c.introduced, "bad-t")}${list("Still there", c.remaining, "muted")}${rows ? `<div class="cmp-l"><b>Components</b>${rows}</div>` : ""}
+      <p class="muted small">Fair comparison: repeat the same actions in both runs. Counts depend on how long you record, so the verdict uses rates and issues.</p>
+      <div class="btnrow"><button data-act="baseline">Replace baseline</button><button data-act="baseline-clear">Remove baseline</button></div></div>`;
+  }
+
   function overview(): string {
     if (!summaries.length)
-      return `<div class="empty"><b>Waiting for renders…</b><br/>Click around in your app. Every time a component re-renders it shows up here with the reason.</div>`;
+      return `<div class="empty"><b>Waiting for renders…</b><br/>Click around in your app. Every time a component re-renders it shows up here with the reason.</div>${baseline ? compareSection() : ""}`;
     const wasteTotal = summaries.reduce((a, s) => a + wasted(s), 0);
     const updates = summaries.reduce((a, s) => a + s.updates, 0);
     const timeTotal = summaries.reduce((a, s) => a + s.totalMs, 0);
@@ -566,6 +640,7 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
     return `${headline}${tiles}
       ${issues.length ? `<div class="sech">Top problems <span class="muted">(tap one to see how to fix it)</span></div>${probs}${issues.length > 5 ? `<button class="link" data-tab="issues">See all ${issues.length} →</button>` : ""}` : ""}
       <div class="sech">Components that render the most <span class="muted">(tap for details)</span></div>${bars}
+      ${compareSection()}
       <details class="guide"><summary>How to read this</summary>
         <ul><li><b>Render</b> = React ran the component and updated the screen.</li>
         <li><b>Wasted</b> = it re-rendered but nothing meaningful changed for it (only its parent rendered, or a prop was recreated with the same content).</li>
@@ -659,7 +734,7 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
     const focusSel = focusSelector();
     setHtml(
       hdEl,
-      `<span class="dot ${paused ? "paused" : ""}"></span><span class="title">RenderWise</span><span class="muted num">${total} renders${paused ? " · paused" : ""}</span><span class="sp"></span><button data-act="pause" title="Stop recording renders">${paused ? "Resume" : "Pause"}</button><button data-act="clear" title="Forget everything recorded so far">Clear</button><button data-act="close" aria-label="Minimize">–</button>`,
+      `<span class="dot ${paused ? "paused" : ""}"></span><span class="title">RenderWise</span><span class="muted num">${total} renders${paused ? " · paused" : ""}</span><span class="sp"></span><button data-act="pause" title="Stop recording renders">${paused ? "Resume" : "Pause"}</button><button data-act="export" title="Download a JSON report (no prop values, no file paths)">Export</button><button data-act="clear" title="Forget everything recorded so far">Clear</button><button data-act="close" aria-label="Minimize">–</button>`,
     );
     setHtml(
       tabsEl,
@@ -722,7 +797,10 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
       selected = null;
       openIssue = null;
       openRender = null;
-    } else if (act === "unselect") {
+    } else if (act === "export") exportReport();
+    else if (act === "baseline") saveBaseline(currentReport());
+    else if (act === "baseline-clear") saveBaseline(null);
+    else if (act === "unselect") {
       selected = null;
       openRender = null;
     } else if (act === "dd") ddOpen = !ddOpen;
