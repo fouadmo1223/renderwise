@@ -301,6 +301,58 @@ describe("panel", () => {
       globalThis.fetch = realFetch;
     }
   });
+  it("has a Timeline tab: bars, the busiest moment, and what rendered then", async () => {
+    const store = new EventStore();
+    const sr = mount(store);
+    store.add([
+      { ...ev("Calm", "mount"), ts: 0 },
+      ...Array.from({ length: 6 }, () => ({ ...ev("Busy"), ts: 5000 })),
+      { ...ev("Calm"), ts: 10000 },
+    ]);
+    await tick();
+    click(sr.querySelector("[data-act=open]"));
+    click(sr.querySelector("[data-tab=timeline]"));
+    const bars = sr.querySelectorAll(".tlb");
+    expect(bars.length).toBeGreaterThan(3);
+    expect(sr.querySelector(".tlb.peak")).toBeTruthy();
+    expect(sr.querySelector(".body")?.textContent).toContain("busiest moment");
+    expect(sr.querySelector(".body")?.textContent).toContain("Busy");
+    expect(sr.querySelector(".body")?.textContent).toContain("6 renders");
+    click(bars[0]!); // the first bar holds only the first Calm render
+    expect(sr.querySelector(".body")?.textContent).not.toContain("busiest moment");
+    expect(sr.querySelector(".body")?.textContent).toContain("Calm");
+  });
+  it("downloads a standalone HTML report from the HTML button", async () => {
+    const store = new EventStore();
+    const sr = mount(store);
+    store.add([ev("Card", "mount"), ev("Card"), ev("Card")]);
+    await tick();
+    let blobText = "";
+    const realCreate = URL.createObjectURL;
+    const RealBlob = globalThis.Blob;
+    globalThis.Blob = class extends RealBlob {
+      constructor(parts: BlobPart[], o?: BlobPropertyBag) {
+        super(parts, o);
+        blobText = String(parts[0]);
+      }
+    } as typeof Blob;
+    const realRevoke = URL.revokeObjectURL;
+    const realClick = HTMLAnchorElement.prototype.click;
+    URL.createObjectURL = () => "blob:x";
+    URL.revokeObjectURL = () => {};
+    HTMLAnchorElement.prototype.click = () => {}; // jsdom cannot navigate to a download
+    try {
+      click(sr.querySelector("[data-act=open]"));
+      click(sr.querySelector("[data-act=export-html]"));
+    } finally {
+      URL.createObjectURL = realCreate;
+      URL.revokeObjectURL = realRevoke;
+      HTMLAnchorElement.prototype.click = realClick;
+      globalThis.Blob = RealBlob;
+    }
+    expect(blobText.startsWith("<!doctype html>")).toBe(true);
+    expect(blobText).toContain("Card");
+  });
   it("builds the open URL for Vite and for Next.js", () => {
     expect(openUrl("/__open-in-editor", "/p/src/App.tsx:12:5")).toBe(
       "/__open-in-editor?file=" + encodeURIComponent("/p/src/App.tsx:12:5"),

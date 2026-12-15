@@ -10,14 +10,15 @@ The React DevTools Profiler tells you _that_ something rendered. RenderWise tell
 
 ## What you get
 
-A small floating panel in your app (press **Alt+Shift+R**) with three tabs:
+A small floating panel in your app (press **Alt+Shift+R**) with four tabs:
 
 - **Overview**: a plain verdict ("4 problems found"), tiles for total and wasted renders, time spent, slowest render, and the components that render the most.
 - **Components**: every component with renders, **wasted** renders, its main reason, average and total ms. Click one to see stats, a render timeline, why it re-rendered, which props changed, and **every single render** (tap one to see exactly why it happened and, with `privacy: "values"`, the before → after values).
 - **Issues**: each problem explained as _what happened, why, what it costs, how to fix it, when NOT to fix it, how to check it worked_.
+- **Timeline**: renders over time as bars. The busiest moment is marked in red; tap any bar to see which components rendered then.
 
 - **Before / after**: save a baseline, make your fix, repeat the same actions, and the Overview tells you what got better or worse and which issues were fixed.
-- **Export**: one click downloads a JSON report (counts, causes, issues and how to fix each one: no prop values, no file paths) you can share or attach to a pull request.
+- **Export**: one click downloads a JSON report (counts, causes, issues and how to fix each one: no prop values, no file paths) you can share or attach to a pull request. The **HTML** button next to it downloads the same report as one standalone page (no scripts, nothing external) that anyone can open in a browser.
 
 Every component also shows **Used at file:line**, a link that opens your editor at that line.
 
@@ -148,6 +149,14 @@ GitHub Actions example, posting the result to the job summary:
 - run: npx renderwise compare reports/baseline.json reports/current.json --format markdown >> "$GITHUB_STEP_SUMMARY"
 ```
 
+### Turn a report into a web page
+
+```bash
+npx renderwise html reports/current.json --out reports/current.html
+```
+
+The page has the totals, the timeline, each issue with how to fix it and when not to, and a table of components. It is one file with no scripts and no external requests, so it is safe to attach to a pull request or upload as a CI artifact. Reports saved before 1.7.0 work too (they just have no timeline).
+
 ### Record a report in CI
 
 `renderwise record` opens your running **dev** app in a headless browser, records the renders and saves a report, so nobody has to export one by hand:
@@ -233,7 +242,7 @@ Default mode `shape` records only types (for example "object"), never values. Mo
 <!-- AUTO:packages:start -->
 | Package | Version | What it is |
 | --- | --- | --- |
-| `renderwise` | 1.6.0 | Find out why your React components re-render, where, what it costs and how to fix it. Dev-only panel with plain-language explanations. |
+| `renderwise` | 1.7.0 | Find out why your React components re-render, where, what it costs and how to fix it. Dev-only panel with plain-language explanations. |
 | `@renderwise/core` | 0.0.0 | Framework-independent event schema, redaction and store for RenderWise |
 | `@renderwise/react` | 0.0.0 | React fiber adapter for RenderWise (dev only). The only package that touches React internals. |
 | `@renderwise/panel` | 0.0.0 | Floating developer panel for RenderWise (vanilla DOM in a Shadow root, so it is never tracked itself) |
@@ -272,7 +281,7 @@ Releasing: bump `version` in `packages/renderwise/package.json`, run `pnpm readm
 ## Roadmap
 
 - Checking App Router and Pages Router in a real browser
-- HTML report export, timeline, custom rules API
+- A way to write your own issue rules
 - Hook and static analysis
 
 ## Links

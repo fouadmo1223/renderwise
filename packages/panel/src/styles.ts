@@ -118,6 +118,10 @@ code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-siz
 
 .src-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:6px; padding:6px 8px; background:var(--bg); border:1px solid var(--line); border-radius:8px }
 .lbl-inline { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.5px; font-weight:600; cursor:help }
+.tl { display:flex; align-items:flex-end; gap:2px; height:110px; padding:8px; background:var(--panel2); border:1px solid var(--line); border-radius:10px }
+.tlb { flex:1; min-width:3px; padding:0; border:none; border-radius:3px 3px 0 0; background:color-mix(in srgb, var(--accent) 55%, transparent) }
+.tlb:hover { background:var(--accent) } .tlb.peak { background:color-mix(in srgb, var(--bad) 70%, transparent) } .tlb.sel { background:var(--accent); outline:2px solid var(--text); outline-offset:1px }
+.tl-axis { display:flex; justify-content:space-between; margin:4px 2px 0 }
 a.src { cursor:pointer; font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size:12px; text-decoration:none; border-bottom:1px dashed var(--accent) } a.src:hover { background: color-mix(in srgb, var(--accent) 16%, transparent) }
 .mini { padding:0 8px; font-size:11px; line-height:1.7 }
 

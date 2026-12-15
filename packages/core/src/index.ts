@@ -26,3 +26,5 @@ export {
   type ComponentChange,
   type Change,
 } from "./report";
+export { buildTimeline, bucketOf, type Timeline } from "./timeline";
+export { renderHtmlReport } from "./html";

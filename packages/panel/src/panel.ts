@@ -1,5 +1,8 @@
 import {
   buildReport,
+  buildTimeline,
+  bucketOf,
+  renderHtmlReport,
   compareReports,
   isReport,
   wastedRenders,
@@ -60,7 +63,7 @@ const SORTS: { id: Sort; label: string }[] = [
   { id: "avg", label: "Slowest average" },
   { id: "name", label: "Name (A–Z)" },
 ];
-type Tab = "overview" | "components" | "issues";
+type Tab = "overview" | "components" | "issues" | "timeline";
 
 /** Plain-language names for the cause kinds RenderWise reports. */
 const CAUSES: Record<string, { label: string; tip: string }> = {
@@ -148,6 +151,7 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
   let sort: Sort = "renders";
   let ddOpen = false;
   let selected: string | null = null;
+  let selBucket: number | null = null;
   let openIssue: string | null = null;
   let openRender: string | null = null;
   const srcByName = new Map<string, SourceLocation>();
@@ -276,22 +280,35 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
       /* ignore */
     }
   };
-  const currentReport = () => buildReport(summaries, issues);
-  const exportReport = () => {
+  const currentReport = () =>
+    buildReport(summaries, issues, { timeline: buildTimeline(events) });
+  const download = (name: string, mime: string, text: string) => {
     try {
-      const r = currentReport();
-      const blob = new Blob([JSON.stringify(r, null, 2)], { type: "application/json" });
+      const blob = new Blob([text], { type: mime });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `renderwise-report-${r.createdAt.slice(0, 16).replace(/[-:T]/g, "")}.json`;
+      a.download = name;
       shadow.append(a);
       a.click();
       a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setTimeout(() => URL.revokeObjectURL?.(url), 1000);
     } catch {
       /* downloads can be blocked */
     }
+  };
+  const stamp = (r: Report) => r.createdAt.slice(0, 16).replace(/[-:T]/g, "");
+  const exportReport = () => {
+    const r = currentReport();
+    download(
+      `renderwise-report-${stamp(r)}.json`,
+      "application/json",
+      JSON.stringify(r, null, 2),
+    );
+  };
+  const exportHtml = () => {
+    const r = currentReport();
+    download(`renderwise-report-${stamp(r)}.html`, "text/html", renderHtmlReport(r));
   };
   let events: RenderEvent[] = [];
   let summaries: ComponentSummary[] = [];
@@ -688,6 +705,42 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
     return head + rows + (sel ? componentDetail(sel) : "");
   }
 
+  /** "Renders over time": one bar per slice of the recording; tap a bar to see what rendered then. */
+  function timelineTab(): string {
+    const tl = buildTimeline(events);
+    if (!tl) return '<div class="empty">Nothing recorded yet.</div>';
+    const list = events.filter((e) => e.phase !== "unmount");
+    const t0 = Math.min(...list.map((e) => e.ts));
+    const n = tl.renders.length;
+    const max = Math.max(1, ...tl.renders);
+    const peak = tl.renders.indexOf(max);
+    const sel = selBucket !== null && selBucket < n ? selBucket : peak;
+    const sec = (i: number) =>
+      `${(Math.round(((i * tl.bucketMs) / 1000) * 10) / 10).toFixed(1)} s`;
+    const bars = tl.renders
+      .map(
+        (c, i) =>
+          `<button class="tlb ${i === sel ? "sel" : ""} ${c === max && max > 1 ? "peak" : ""}" data-bucket="${i}" style="height:${Math.max(3, Math.round((c / max) * 100))}%" title="${c} renders from ${sec(i)}" aria-label="${c} renders from ${sec(i)}"></button>`,
+      )
+      .join("");
+    const counts = new Map<string, number>();
+    for (const e of list)
+      if (bucketOf(e.ts, t0, tl.bucketMs, n) === sel)
+        counts.set(e.component.name, (counts.get(e.component.name) ?? 0) + 1);
+    const rows = [...counts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 8)
+      .map(([name, c]) => {
+        const s = summaries.find((x) => x.name === name);
+        return `<div class="hb" ${s ? `data-gocomp="${esc(s.key)}" role="button" tabindex="0"` : ""}><div class="bar-top"><span class="name">${esc(name)}</span><span class="num muted">${c} renders</span></div></div>`;
+      })
+      .join("");
+    return `<div class="sech">Renders over ${(tl.spanMs / 1000).toFixed(1)} s <span class="muted">(tap a bar)</span></div>
+      <div class="tl" role="group" aria-label="Renders over time">${bars}</div>
+      <div class="tl-axis muted small"><span>0 s</span><span>${sec(n)}</span></div>
+      <div class="sech">${tl.renders[sel]} renders, ${Math.round((tl.ms[sel] ?? 0) * 10) / 10} ms, from ${sec(sel)}${sel === peak && max > 1 ? ' <span class="bad-t">busiest moment</span>' : ""}</div>${rows}`;
+  }
+
   function render() {
     renderInner();
     place();
@@ -742,6 +795,7 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
     let body: string;
     if (tab === "overview") body = overview();
     else if (tab === "components") body = componentsTab(list, sel);
+    else if (tab === "timeline") body = timelineTab();
     else
       body = issues.length
         ? issues.map(issueCard).join("")
@@ -758,11 +812,11 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
     const focusSel = focusSelector();
     setHtml(
       hdEl,
-      `<span class="dot ${paused ? "paused" : ""}"></span><span class="title">RenderWise</span><span class="muted num">${total} renders${paused ? " · paused" : ""}</span><span class="sp"></span><button data-act="pause" title="Stop recording renders">${paused ? "Resume" : "Pause"}</button><button data-act="export" title="Download a JSON report (no prop values, no file paths)">Export</button><button data-act="clear" title="Forget everything recorded so far">Clear</button><button data-act="close" aria-label="Minimize">–</button>`,
+      `<span class="dot ${paused ? "paused" : ""}"></span><span class="title">RenderWise</span><span class="muted num">${total} renders${paused ? " · paused" : ""}</span><span class="sp"></span><button data-act="pause" title="Stop recording renders">${paused ? "Resume" : "Pause"}</button><button data-act="export" title="Download a JSON report (no prop values, no file paths)">Export</button><button data-act="export-html" title="Download a standalone HTML report you can open or share (no prop values, no file paths)">HTML</button><button data-act="clear" title="Forget everything recorded so far">Clear</button><button data-act="close" aria-label="Minimize">–</button>`,
     );
     setHtml(
       tabsEl,
-      `${T("overview", "Overview")}${T("components", "Components", ` <span class="count">${summaries.length}</span>`)}${T("issues", "Issues", ` <span class="count ${issues.length ? "alert" : ""}">${issues.length}</span>`)}`,
+      `${T("overview", "Overview")}${T("components", "Components", ` <span class="count">${summaries.length}</span>`)}${T("issues", "Issues", ` <span class="count ${issues.length ? "alert" : ""}">${issues.length}</span>`)}${T("timeline", "Timeline")}`,
     );
     setHtml(barEl, bar);
     barEl.hidden = !bar;
@@ -794,7 +848,7 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
     if (justDragged) return;
     const target = ev.target as HTMLElement;
     const t = target.closest<HTMLElement>(
-      "[data-act],[data-tab],[data-comp],[data-issue],[data-sort],[data-goissue],[data-gocomp],[data-render],[data-copy],[data-open]",
+      "[data-act],[data-tab],[data-comp],[data-issue],[data-sort],[data-goissue],[data-gocomp],[data-render],[data-copy],[data-open],[data-bucket]",
     );
     const outsideDd = ddOpen && !target.closest(".dd");
     if (outsideDd) ddOpen = false; // click anywhere else closes the dropdown
@@ -826,10 +880,12 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
       else opts.controls.pause();
     } else if (act === "clear") {
       opts.controls.clear();
+      selBucket = null;
       selected = null;
       openIssue = null;
       openRender = null;
     } else if (act === "export") exportReport();
+    else if (act === "export-html") exportHtml();
     else if (act === "baseline") saveBaseline(currentReport());
     else if (act === "baseline-clear") saveBaseline(null);
     else if (act === "unselect") {
@@ -849,7 +905,8 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
       selected = t.dataset.gocomp;
       enterKey = selected;
       revealDetail = true;
-    } else if (t.dataset.tab) tab = t.dataset.tab as Tab;
+    } else if (t.dataset.bucket !== undefined) selBucket = Number(t.dataset.bucket);
+    else if (t.dataset.tab) tab = t.dataset.tab as Tab;
     else if (t.dataset.comp) {
       selected = selected === t.dataset.comp ? null : t.dataset.comp;
       openRender = null;

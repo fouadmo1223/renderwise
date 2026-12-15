@@ -1,7 +1,18 @@
-import { compareReports, isReport, type Comparison, type Report } from "@renderwise/core";
+import {
+  compareReports,
+  isReport,
+  renderHtmlReport,
+  type Comparison,
+  type Report,
+} from "@renderwise/core";
 import { RecordError, recordReport, type RecordDeps } from "./record";
 
-export const USAGE = `renderwise record <url> [options]
+export const USAGE = `renderwise html <report.json> [--out report.html]
+
+Turns a saved report into one standalone HTML page (no scripts, nothing external).
+Default output: the report's name with .html.
+
+renderwise record <url> [options]
 
 Opens your running DEV app in a headless browser, lets it run (or runs your scenario),
 and saves a report you can pass to compare. Needs Playwright: npm i -D playwright
@@ -103,6 +114,7 @@ export async function main(argv: string[], io: CliIo): Promise<number> {
   }
   const [cmd, ...rest] = argv;
   if (cmd === "record") return runRecord(rest, io);
+  if (cmd === "html") return runHtml(rest, io);
   if (cmd !== "compare") {
     io.err(`Unknown command "${cmd}".\n\n${USAGE}`);
     return 2;
@@ -210,6 +222,42 @@ async function runRecord(args: string[], io: CliIo): Promise<number> {
     return 0;
   } catch (e) {
     io.err(e instanceof RecordError || e instanceof Error ? e.message : String(e));
+    return 2;
+  }
+}
+
+function runHtml(args: string[], io: CliIo): number {
+  let file: string | undefined;
+  let out: string | undefined;
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i]!;
+    if (a === "--out") {
+      out = args[++i];
+      if (!out) {
+        io.err(`Missing value for --out\n\n${USAGE}`);
+        return 2;
+      }
+    } else if (a.startsWith("-")) {
+      io.err(`Unknown option ${a}\n\n${USAGE}`);
+      return 2;
+    } else if (!file) file = a;
+    else {
+      io.err(`Give exactly one report file.\n\n${USAGE}`);
+      return 2;
+    }
+  }
+  if (!file) {
+    io.err(`Give the report file to convert.\n\n${USAGE}`);
+    return 2;
+  }
+  try {
+    const report = load(file, io);
+    const target = out ?? file.replace(/\.json$/i, "") + ".html";
+    io.writeFile(target, renderHtmlReport(report));
+    io.out(`Saved ${target}`);
+    return 0;
+  } catch (e) {
+    io.err((e as Error).message);
     return 2;
   }
 }

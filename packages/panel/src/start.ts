@@ -1,6 +1,7 @@
 import {
   EventStore,
   buildReport,
+  buildTimeline,
   detectIssues,
   summarize,
   type EditorId,
@@ -188,8 +189,12 @@ export function startRenderWise(opts: RenderWiseOptions = {}): RenderWiseInstanc
   });
   const api: RenderWisePageApi = {
     report: (label) => {
-      const summaries = summarize(store.snapshot());
-      return buildReport(summaries, detectIssues(summaries), { label });
+      const events = store.snapshot();
+      const summaries = summarize(events);
+      return buildReport(summaries, detectIssues(summaries), {
+        label,
+        timeline: buildTimeline(events),
+      });
     },
     clear: () => store.clear(),
   };

@@ -1,5 +1,6 @@
 import type { Issue } from "./issues";
 import type { ComponentSummary } from "./summary";
+import type { Timeline } from "./timeline";
 
 /**
  * "Wasted" = re-renders that very likely changed nothing for this component:
@@ -54,6 +55,8 @@ export interface Report {
   };
   components: ReportComponent[];
   issues: ReportIssue[];
+  /** Renders over time. Absent in reports saved before 1.7.0 and when nothing was recorded. */
+  timeline?: Timeline;
 }
 
 const round = (n: number) => Math.round(n * 100) / 100;
@@ -61,7 +64,7 @@ const round = (n: number) => Math.round(n * 100) / 100;
 export function buildReport(
   summaries: readonly ComponentSummary[],
   issues: readonly Issue[],
-  opts: { label?: string; now?: Date } = {},
+  opts: { label?: string; now?: Date; timeline?: Timeline | null } = {},
 ): Report {
   const components = summaries
     .map<ReportComponent>((s) => ({
@@ -91,6 +94,7 @@ export function buildReport(
       issues: issues.length,
     },
     components,
+    ...(opts.timeline ? { timeline: opts.timeline } : {}),
     issues: issues.map((i) => ({
       id: i.id,
       rule: i.rule,

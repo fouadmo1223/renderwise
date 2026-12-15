@@ -1,7 +1,7 @@
 // Runs the BUILT command line tool like CI would.
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -113,4 +113,16 @@ it("record explains how to install Playwright when it is missing", () => {
   const r = run("record", "http://localhost:1", "--timeout", "1000");
   expect(r.status).toBe(2);
   expect(r.stderr).toContain("Playwright is not installed");
+});
+
+it("html turns a report into a standalone page", () => {
+  const a = file("h.json", report("pr", [comp("Card", 10, 9)], [issue("Card")]));
+  const out = path.join(dir, "h.html");
+  const r = run("html", a, "--out", out);
+  expect(r.status).toBe(0);
+  const html = readFileSync(out, "utf8");
+  expect(html).toContain("RenderWise report: pr");
+  expect(html).toContain("How to fix");
+  expect(run("html", path.join(dir, "nope.json")).status).toBe(2);
+  expect(run("html").status).toBe(2);
 });
