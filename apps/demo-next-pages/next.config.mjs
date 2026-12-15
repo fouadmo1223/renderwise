@@ -1,16 +1,14 @@
 /* global process */
+import { withRenderWise } from "renderwise/next";
+
 // RENDERWISE_HOSTED=1 is set only for the public Vercel demo. RenderWise is a dev tool and turns itself
 // off in production builds, so the hosted demo ships React's DEVELOPMENT build and unminified code.
 const hosted = process.env.RENDERWISE_HOSTED === "1";
 
 /** @type {import('next').NextConfig} */
-export default {
+const config = {
   reactStrictMode: true,
-  // The absolute project folder, so "Used at" links can open your editor. Empty on the hosted demo.
-  env: {
-    RENDERWISE_ROOT: hosted ? "" : process.cwd(),
-    RENDERWISE_FORCE: hosted ? "1" : "",
-  },
+  env: { RENDERWISE_FORCE: hosted ? "1" : "" },
   webpack(config, { isServer, dev }) {
     if (!hosted || dev || isServer) return config;
     config.optimization.minimize = false; // keep real component names
@@ -26,3 +24,6 @@ export default {
     return config;
   },
 };
+
+// In `next dev` this lets the "Used at" links open your editor (nothing changes in builds).
+export default withRenderWise(config);

@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { afterEach, describe, expect, it } from "vitest";
 import { EventStore, type RenderEvent } from "@renderwise/core";
-import { createPanel, type PanelHandle } from "../src/panel";
+import { createPanel, openUrl, type PanelHandle } from "../src/panel";
 
 let n = 0;
 const ev = (
@@ -300,6 +300,18 @@ describe("panel", () => {
     } finally {
       globalThis.fetch = realFetch;
     }
+  });
+  it("builds the open URL for Vite and for Next.js", () => {
+    expect(openUrl("/__open-in-editor", "/p/src/App.tsx:12:5")).toBe(
+      "/__open-in-editor?file=" + encodeURIComponent("/p/src/App.tsx:12:5"),
+    );
+    // Windows paths contain a colon: only the last two numbers are line and column.
+    const u = openUrl("/__nextjs_launch-editor", "E:/my app/app/page.tsx:7:3", "next");
+    expect(u).toBe(
+      "/__nextjs_launch-editor?file=" +
+        encodeURIComponent("E:/my app/app/page.tsx") +
+        "&line1=7&column1=3&lineNumber=7&column=3",
+    );
   });
   it("without a root it shows the path and explains how to enable the link", async () => {
     const store = new EventStore();

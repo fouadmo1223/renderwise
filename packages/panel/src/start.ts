@@ -8,7 +8,7 @@ import {
   type Report,
 } from "@renderwise/core";
 import { FiberHookSource } from "@renderwise/react";
-import { createPanel, type PanelHandle } from "./panel";
+import { createPanel, type PanelHandle, type PanelOptions } from "./panel";
 
 export interface RenderWiseOptions {
   enabled?: boolean;
@@ -18,7 +18,13 @@ export interface RenderWiseOptions {
   privacy?: PrivacyMode;
   maxEvents?: number;
   /** Makes "Used at file:line" links open your editor. `root` = absolute folder the dev server serves. */
-  editor?: { name?: EditorId; root?: string; endpoint?: string };
+  editor?: {
+    name?: EditorId;
+    root?: string;
+    endpoint?: string;
+    /** "vite" or "next": use that dev server's own open-in-editor address. */
+    server?: "vite" | "next";
+  };
   /** Receives non-fatal problems (hook not found, unexpected fiber shape, internal errors). */
   onWarning?: (message: string) => void;
   /** Run even in a production build. For public demos only (see OPTION_DOCS). */
@@ -60,10 +66,10 @@ export const OPTION_DOCS: Record<
     description: "How many renders to keep. The oldest are dropped first.",
   },
   editor: {
-    type: "{ name?: EditorId; root?: string; endpoint?: string }",
+    type: '{ name?: EditorId; root?: string; endpoint?: string; server?: "vite" | "next" }',
     default: "none",
     description:
-      "Makes the “Used at file:line” links open your editor. name: vscode (default), vscode-insiders, cursor, windsurf or webstorm. root: the absolute folder your dev server serves. endpoint: a dev-server URL that opens a file (Vite has /__open-in-editor); the link then asks the server instead of using a vscode:// URL. The renderwise/vite plugin sets root and endpoint for you.",
+      "Makes the “Used at file:line” links open your editor. name: vscode (default), vscode-insiders, cursor, windsurf or webstorm. root: the absolute folder your dev server serves. server: vite or next, to ask that dev server to open the file instead of using a vscode:// URL. endpoint: your own dev-server URL that opens a file (advanced). The renderwise/vite plugin and the withRenderWise wrapper from renderwise/next set these for you.",
   },
   force: {
     type: "boolean",
@@ -79,18 +85,49 @@ export const OPTION_DOCS: Record<
   },
 };
 
-/** Fills editor.root / editor.endpoint from what the renderwise/vite plugin put on the page. */
-function resolveEditor(editor: RenderWiseOptions["editor"]): RenderWiseOptions["editor"] {
+// Next.js replaces `process.env.NEXT_PUBLIC_*` written exactly like this at build time (see
+// renderwise/next). Elsewhere `process` may not exist, hence the try/catch.
+declare const process: { env: Record<string, string | undefined> };
+function nextEnv(): { root?: string; server?: string } {
+  try {
+    return {
+      root: process.env.NEXT_PUBLIC_RENDERWISE_ROOT,
+      server: process.env.NEXT_PUBLIC_RENDERWISE_SERVER,
+    };
+  } catch {
+    return {};
+  }
+}
+
+const SERVER_ENDPOINT = {
+  vite: "/__open-in-editor",
+  next: "/__nextjs_launch-editor",
+} as const;
+
+/** Fills editor.root and the open endpoint from the options, the Vite plugin or the Next.js wrapper. */
+function resolveEditor(
+  editor: RenderWiseOptions["editor"],
+): (PanelOptions["editor"] & object) | undefined {
   const injected =
     typeof window !== "undefined"
       ? (window as unknown as { __RENDERWISE__?: { root?: string; endpoint?: string } })
           .__RENDERWISE__
       : undefined;
-  if (!injected) return editor;
+  const env = nextEnv();
+  const server =
+    editor?.server ??
+    (editor?.endpoint ? undefined : env.server === "next" ? "next" : undefined);
+  const root = editor?.root ?? injected?.root ?? env.root;
+  const endpoint =
+    editor?.endpoint ??
+    (server ? SERVER_ENDPOINT[server] : undefined) ??
+    injected?.endpoint;
+  if (!editor && !root && !endpoint) return undefined;
   return {
-    ...editor,
-    root: editor?.root ?? injected.root,
-    endpoint: editor?.endpoint ?? injected.endpoint,
+    name: editor?.name,
+    root,
+    endpoint,
+    endpointStyle: server === "next" ? "next" : undefined,
   };
 }
 

@@ -25,7 +25,13 @@ export interface PanelOptions {
   theme?: "dark" | "light";
   hotkey?: string; // e.g. "Alt+Shift+R"
   /** Where to open files. `root` is the absolute folder the dev server serves (needed to build editor links). */
-  editor?: { name?: EditorId; root?: string; endpoint?: string };
+  editor?: {
+    name?: EditorId;
+    root?: string;
+    endpoint?: string;
+    /** How the endpoint wants the file: Vite's `file=path:line:col` or Next.js' `file`, `line1`, `column1`. */
+    endpointStyle?: "vite" | "next";
+  };
   controls: { pause(): void; resume(): void; clear(): void; isPaused(): boolean };
 }
 export interface PanelHandle {
@@ -108,6 +114,22 @@ const SEV_WORD: Record<string, string> = {
   low: "Minor",
   info: "Info",
 };
+
+/** Builds the dev-server URL that opens "path:line:col" in the editor. */
+export function openUrl(
+  endpoint: string,
+  target: string,
+  style: "vite" | "next" = "vite",
+): string {
+  const sep = endpoint.includes("?") ? "&" : "?";
+  if (style === "next") {
+    const m = /^(.*):(\d+):(\d+)$/.exec(target);
+    const [file, line, col] = m ? [m[1]!, m[2]!, m[3]!] : [target, "1", "1"];
+    // line1/column1 are what Next.js 15 reads; lineNumber/column are what older versions read.
+    return `${endpoint}${sep}file=${encodeURIComponent(file)}&line1=${line}&column1=${col}&lineNumber=${line}&column=${col}`;
+  }
+  return `${endpoint}${sep}file=${encodeURIComponent(target)}`;
+}
 
 export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle {
   const host = document.createElement("div");
@@ -782,8 +804,7 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
     }
     if (t.dataset.open !== undefined) {
       if (editorEndpoint && typeof fetch === "function") {
-        const sep = editorEndpoint.includes("?") ? "&" : "?";
-        fetch(`${editorEndpoint}${sep}file=${encodeURIComponent(t.dataset.open)}`).catch(
+        fetch(openUrl(editorEndpoint, t.dataset.open, opts.editor?.endpointStyle)).catch(
           () => {},
         );
       }

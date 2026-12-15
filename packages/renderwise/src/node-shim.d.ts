@@ -9,4 +9,4 @@ declare module "node:path" {
 declare module "node:url" {
   export function pathToFileURL(path: string): { href: string };
 }
-declare const process: { argv: string[]; exitCode?: number };
+declare const process: { argv: string[]; exitCode?: number; cwd(): string };
