@@ -322,6 +322,39 @@ describe("panel", () => {
     expect(sr.querySelector(".body")?.textContent).not.toContain("busiest moment");
     expect(sr.querySelector(".body")?.textContent).toContain("Calm");
   });
+  it("Timeline shows what rendered together in one commit, as nested blocks", async () => {
+    const store = new EventStore();
+    const sr = mount(store);
+    const at = (
+      commitId: number,
+      id: string,
+      parentId: string | null,
+      actual: number,
+    ): RenderEvent => ({
+      ...ev(id),
+      commitId,
+      ts: 100,
+      component: { id, name: id, parentId, isMemo: false, compilerOptimized: null },
+      duration: { actual, base: null },
+    });
+    store.add([
+      at(1, "App", null, 9),
+      at(1, "List", "App", 6),
+      at(1, "Row", "List", 2),
+      at(2, "Row", "List", 1),
+    ]);
+    await tick();
+    click(sr.querySelector("[data-act=open]"));
+    click(sr.querySelector("[data-tab=timeline]"));
+    const chips = sr.querySelectorAll("[data-commit]");
+    expect(chips.length).toBe(2);
+    // the slowest commit (3 components, 9 ms) is picked first
+    expect(sr.querySelectorAll(".fb").length).toBe(3);
+    expect(sr.querySelector(".flame")?.textContent).toContain("App");
+    expect(sr.querySelector(".flame")?.textContent).toContain("Row");
+    click(chips[1]!); // the small commit holds just Row
+    expect(sr.querySelectorAll(".fb").length).toBe(1);
+  });
   it("downloads a standalone HTML report from the HTML button", async () => {
     const store = new EventStore();
     const sr = mount(store);

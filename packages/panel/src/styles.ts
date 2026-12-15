@@ -121,6 +121,14 @@ code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-siz
 .tl { display:flex; align-items:flex-end; gap:2px; height:110px; padding:8px; background:var(--panel2); border:1px solid var(--line); border-radius:10px }
 .tlb { flex:1; min-width:3px; padding:0; border:none; border-radius:3px 3px 0 0; background:color-mix(in srgb, var(--accent) 55%, transparent) }
 .tlb:hover { background:var(--accent) } .tlb.peak { background:color-mix(in srgb, var(--bad) 70%, transparent) } .tlb.sel { background:var(--accent); outline:2px solid var(--text); outline-offset:1px }
+.chips { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 10px }
+.chipbtn { padding:3px 10px; font-size:12px; border-radius:999px }
+.chipbtn.sel { background:var(--accent); color:var(--bg, #0b0d12); border-color:var(--accent) }
+.flame { position:relative; background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:2px; margin-bottom:8px }
+.fb { position:absolute; height:22px; box-sizing:border-box; padding:0 6px; border:1px solid var(--panel2); border-radius:4px; background:color-mix(in srgb, var(--accent) 45%, transparent); overflow:hidden; white-space:nowrap; font-size:11px; line-height:20px; cursor:default }
+.fb[data-gocomp] { cursor:pointer } .fb[data-gocomp]:hover { background:var(--accent) }
+.fb.mount { background:color-mix(in srgb, var(--good, #3ecf8e) 40%, transparent) }
+.fb.slow { background:color-mix(in srgb, var(--bad) 60%, transparent) }
 .tl-axis { display:flex; justify-content:space-between; margin:4px 2px 0 }
 a.src { cursor:pointer; font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size:12px; text-decoration:none; border-bottom:1px dashed var(--accent) } a.src:hover { background: color-mix(in srgb, var(--accent) 16%, transparent) }
 .mini { padding:0 8px; font-size:11px; line-height:1.7 }

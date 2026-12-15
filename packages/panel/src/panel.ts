@@ -1,6 +1,8 @@
 import {
   buildReport,
   buildTimeline,
+  buildCommits,
+  layoutFlame,
   bucketOf,
   renderHtmlReport,
   compareReports,
@@ -168,6 +170,7 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
   let ddOpen = false;
   let selected: string | null = null;
   let selBucket: number | null = null;
+  let selCommit: number | null = null;
   let openIssue: string | null = null;
   let openRender: string | null = null;
   const srcByName = new Map<string, SourceLocation>();
@@ -290,6 +293,7 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
     "data-goissue",
     "data-gocomp",
     "data-render",
+    "data-commit",
   ];
   const focusSelector = (): string | null => {
     const ae = shadow.activeElement as HTMLElement | null;
@@ -783,7 +787,44 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
     return `<div class="sech">Renders over ${(tl.spanMs / 1000).toFixed(1)} s <span class="muted">(tap a bar)</span></div>
       <div class="tl" role="group" aria-label="Renders over time">${bars}</div>
       <div class="tl-axis muted small"><span>0 s</span><span>${sec(n)}</span></div>
-      <div class="sech">${tl.renders[sel]} renders, ${Math.round((tl.ms[sel] ?? 0) * 10) / 10} ms, from ${sec(sel)}${sel === peak && max > 1 ? ' <span class="bad-t">busiest moment</span>' : ""}</div>${rows}`;
+      <div class="sech">${tl.renders[sel]} renders, ${Math.round((tl.ms[sel] ?? 0) * 10) / 10} ms, from ${sec(sel)}${sel === peak && max > 1 ? ' <span class="bad-t">busiest moment</span>' : ""}</div>${rows}${flameSection(list, t0, tl.bucketMs, n, sel)}`;
+  }
+
+  /** The commits inside the chosen slice, and the tree of what rendered in the chosen commit. */
+  function flameSection(
+    list: readonly RenderEvent[],
+    t0: number,
+    bucketMs: number,
+    n: number,
+    sel: number,
+  ): string {
+    const inSlice = list.filter((e) => bucketOf(e.ts, t0, bucketMs, n) === sel);
+    const commits = buildCommits(inSlice).sort(
+      (a, b) => b.totalMs - a.totalMs || b.count - a.count,
+    );
+    if (!commits.length) return "";
+    const shown = commits.slice(0, 8);
+    const cur = shown.find((c) => c.commitId === selCommit) ?? shown[0]!;
+    const chips = shown
+      .map(
+        (c) =>
+          `<button class="chipbtn ${c.commitId === cur.commitId ? "sel" : ""}" data-commit="${c.commitId}" title="Commit ${c.commitId}: ${c.count} components, ${ms(c.totalMs)} ms">${c.count} comp · ${ms(c.totalMs)} ms</button>`,
+      )
+      .join("");
+    const blocks = layoutFlame(cur);
+    const rowsN = Math.max(...blocks.map((b) => b.depth)) + 1;
+    const html = blocks
+      .map((b) => {
+        const s = summaries.find((x) => x.name === b.node.name);
+        const w = Math.max(b.width * 100, 0.8);
+        const tip = `${b.node.name}${b.node.phase === "mount" ? " (first render)" : ""}: ${ms(b.node.ms)} ms total, ${ms(b.node.selfMs)} ms on its own`;
+        return `<div class="fb ${b.node.phase === "mount" ? "mount" : ""} ${b.node.selfMs >= 4 ? "slow" : ""}" style="left:${(b.left * 100).toFixed(2)}%;width:${w.toFixed(2)}%;top:${b.depth * 24}px" title="${esc(tip)}" ${s ? `data-gocomp="${esc(s.key)}" role="button" tabindex="0"` : ""}><span>${esc(b.node.name)}</span></div>`;
+      })
+      .join("");
+    return `<div class="sech">What rendered together <span class="muted">(one React commit; pick one)</span></div>
+      <div class="chips">${chips}</div>
+      <div class="flame" style="height:${rowsN * 24 + 4}px" role="group" aria-label="Components that rendered in this commit">${html}</div>
+      <p class="muted small">Wider block = more time (its own time plus its children). Only components that rendered are shown; React skipped the rest. Tap a block to open the component.</p>`;
   }
 
   function render() {
@@ -893,7 +934,7 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
     if (justDragged) return;
     const target = ev.target as HTMLElement;
     const t = target.closest<HTMLElement>(
-      "[data-act],[data-tab],[data-comp],[data-issue],[data-sort],[data-editor],[data-goissue],[data-gocomp],[data-render],[data-copy],[data-open],[data-bucket]",
+      "[data-act],[data-tab],[data-comp],[data-issue],[data-sort],[data-editor],[data-goissue],[data-gocomp],[data-render],[data-copy],[data-open],[data-bucket],[data-commit]",
     );
     const outsideDd = (ddOpen || edOpen) && !target.closest(".dd");
     if (outsideDd) ddOpen = edOpen = false; // click anywhere else closes the dropdown
@@ -963,7 +1004,10 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
       selected = t.dataset.gocomp;
       enterKey = selected;
       revealDetail = true;
-    } else if (t.dataset.bucket !== undefined) selBucket = Number(t.dataset.bucket);
+    } else if (t.dataset.bucket !== undefined) {
+      selBucket = Number(t.dataset.bucket);
+      selCommit = null;
+    } else if (t.dataset.commit !== undefined) selCommit = Number(t.dataset.commit);
     else if (t.dataset.tab) tab = t.dataset.tab as Tab;
     else if (t.dataset.comp) {
       selected = selected === t.dataset.comp ? null : t.dataset.comp;

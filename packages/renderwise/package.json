@@ -1,6 +1,6 @@
 {
   "name": "renderwise",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "description": "Find out why your React components re-render, where, what it costs and how to fix it. Dev-only panel with plain-language explanations.",
   "license": "MIT",
   "type": "module",

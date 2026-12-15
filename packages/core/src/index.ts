@@ -28,6 +28,13 @@ export {
   type Change,
 } from "./report";
 export { buildTimeline, bucketOf, type Timeline } from "./timeline";
+export {
+  buildCommits,
+  layoutFlame,
+  type Commit,
+  type FlameNode,
+  type FlameBlock,
+} from "./flame";
 export { renderHtmlReport } from "./html";
 export {
   defineRule,

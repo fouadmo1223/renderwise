@@ -15,7 +15,7 @@ A small floating panel in your app (press **Alt+Shift+R**) with four tabs:
 - **Overview**: a plain verdict ("4 problems found"), tiles for total and wasted renders, time spent, slowest render, and the components that render the most.
 - **Components**: every component with renders, **wasted** renders, its main reason, average and total ms. Click one to see stats, a render timeline, why it re-rendered, which props changed, and **every single render** (tap one to see exactly why it happened and, with `privacy: "values"`, the before → after values).
 - **Issues**: each problem explained as _what happened, why, what it costs, how to fix it, when NOT to fix it, how to check it worked_.
-- **Timeline**: renders over time as bars. The busiest moment is marked in red; tap any bar to see which components rendered then.
+- **Timeline**: renders over time as bars. The busiest moment is marked in red; tap any bar to see which components rendered then. Under the bars, pick one **commit** (one React update) and see a **flame view**: the components that rendered together, nested like your tree, with a wider block for more time. Red blocks spent 4 ms or more on their own; green blocks rendered for the first time. Only components that rendered appear, because React skipped the rest.
 
 - **Before / after**: save a baseline, make your fix, repeat the same actions, and the Overview tells you what got better or worse and which issues were fixed.
 - **Export**: one click downloads a JSON report (counts, causes, issues and how to fix each one: no prop values, no file paths) you can share or attach to a pull request. The **HTML** button next to it downloads the same report as one standalone page (no scripts, nothing external) that anyone can open in a browser.
@@ -280,7 +280,7 @@ Default mode `shape` records only types (for example "object"), never values. Mo
 <!-- AUTO:packages:start -->
 | Package | Version | What it is |
 | --- | --- | --- |
-| `renderwise` | 1.9.0 | Find out why your React components re-render, where, what it costs and how to fix it. Dev-only panel with plain-language explanations. |
+| `renderwise` | 1.10.0 | Find out why your React components re-render, where, what it costs and how to fix it. Dev-only panel with plain-language explanations. |
 | `@renderwise/core` | 0.0.0 | Framework-independent event schema, redaction and store for RenderWise |
 | `@renderwise/react` | 0.0.0 | React fiber adapter for RenderWise (dev only). The only package that touches React internals. |
 | `@renderwise/panel` | 0.0.0 | Floating developer panel for RenderWise (vanilla DOM in a Shadow root, so it is never tracked itself) |

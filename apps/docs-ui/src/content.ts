@@ -99,7 +99,7 @@ export const PANEL_TABS: { name: string; text: string }[] = [
   },
   {
     name: "Timeline",
-    text: "Renders over time as bars. Click a bar to see which components rendered in that moment.",
+    text: "Renders over time as bars. Click a bar to see which components rendered in that moment, then pick one commit to see a flame view of what rendered together.",
   },
 ];
 
