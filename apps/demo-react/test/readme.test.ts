@@ -20,7 +20,7 @@ const table = (head: string[], rows: string[][]) =>
   ].join("\n");
 
 function blocks(): Record<string, string> {
-  const pkgs = ["core", "react", "panel"].map((n) =>
+  const pkgs = ["renderwise", "core", "react", "panel"].map((n) =>
     JSON.parse(read(`packages/${n}/package.json`)),
   );
   return {
