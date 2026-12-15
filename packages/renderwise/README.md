@@ -114,6 +114,29 @@ export default defineConfig({ plugins: [react(), renderwise()] });
 
 It only runs on the dev server. It puts your project folder and Vite's own `/__open-in-editor` address on the page, and the panel asks the dev server to open the file. Vite uses [launch-editor](https://github.com/yyx990803/launch-editor), which opens the editor that is already running (set the `LAUNCH_EDITOR` environment variable if it picks the wrong one). The plugin takes `root` and `endpoint` if you need to change them.
 
+### Check reports in CI
+
+Reports from the panel (**Save baseline** / **Export**) are plain JSON with no prop values and no file paths, so they are safe to commit. The `renderwise` command compares two of them and fails the job when things got worse:
+
+```bash
+npx renderwise compare reports/baseline.json reports/current.json
+```
+
+It prints what was fixed, what is new and which components changed, then exits 0 (fine), 1 (worse) or 2 (bad usage or not a report).
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `--fail-on worse` / `mixed` / `never` | `worse` | `worse`: new issues or a clearly higher wasted rate fail the check. `mixed` also fails when some things got better and some worse. `never` only prints. |
+| `--format text` / `markdown` / `json` | `text` | `markdown` is meant for a pull request comment or the job summary. |
+
+GitHub Actions example, posting the result to the job summary:
+
+```yaml
+- run: npx renderwise compare reports/baseline.json reports/current.json --format markdown >> "$GITHUB_STEP_SUMMARY"
+```
+
+Reports are recorded in a browser session with the panel today, so you export `current.json` yourself and commit it with the change. Recording one headlessly in CI is on the roadmap.
+
 ### Options
 
 <!-- AUTO:options:start -->
@@ -165,7 +188,7 @@ Default mode `shape` records only types (for example "object"), never values. Mo
 <!-- AUTO:packages:start -->
 | Package | Version | What it is |
 | --- | --- | --- |
-| `renderwise` | 1.2.0 | Find out why your React components re-render, where, what it costs and how to fix it. Dev-only panel with plain-language explanations. |
+| `renderwise` | 1.3.0 | Find out why your React components re-render, where, what it costs and how to fix it. Dev-only panel with plain-language explanations. |
 | `@renderwise/core` | 0.0.0 | Framework-independent event schema, redaction and store for RenderWise |
 | `@renderwise/react` | 0.0.0 | React fiber adapter for RenderWise (dev only). The only package that touches React internals. |
 | `@renderwise/panel` | 0.0.0 | Floating developer panel for RenderWise (vanilla DOM in a Shadow root, so it is never tracked itself) |
@@ -200,10 +223,10 @@ The README tables above are generated from the code. `pnpm test` fails if they a
 ## Roadmap
 
 - Open-in-editor for Next.js (the Vite plugin covers Vite today)
-- Regression checks in CI from exported reports
+- Recording a report without a browser (so CI can produce the current report itself)
 - Checking App Router and Pages Router in a real browser
 - HTML report export, timeline, custom rules API
-- Hook and static analysis, publish `renderwise` to npm
+- Hook and static analysis
 
 ## Links
 
