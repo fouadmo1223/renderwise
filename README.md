@@ -31,7 +31,9 @@ Every component also shows **Used at file:line**, a link that opens your editor 
 - **React + Vite**: https://renderwise-demo-react.vercel.app. A product grid, a slow chart and a props playground where you edit a card's props and watch why it re-rendered.
 - **Next.js App Router**: https://renderwise-demo-next.vercel.app. A small store with different problems: a context provider that re-renders every consumer, a search list with an unstable callback, a cart badge re-rendered by its parent, and a note on why Server Components never show up.
 
-The hosted demos force RenderWise on (the `force` option) so you can try it. Hosted builds have no editor links.
+Both demos have two tabs: **Demo** (the app to play with) and **Docs** (setup guides for Vite and both Next.js routers, how to read the panel, every issue rule with its fix and when NOT to fix it, every option, custom-rule examples and CI). The Docs tab reads the rule list and the options from the code, so it cannot drift from the package. Link straight to it with `#docs`, or to a section with `#docs/rules`.
+
+The hosted demos force RenderWise on (the `force` option) so you can try it. Hosted builds have no editor links. Every checkbox starts unchecked: tick **Ticker** (React demo) or **Live orders** (Next.js demo) to see a "frequent renders" warning.
 
 Or run it from a clone of the repo. Requirements: Node 20+ and pnpm.
 
@@ -56,7 +58,7 @@ yarn add -D renderwise
 bun add -d renderwise
 ```
 
-(Not published to npm yet. Until it is, use the packages in this repo.) It needs `react` and `react-dom` 18 or 19, which your app already has.
+It needs `react` and `react-dom` 18 or 19, which your app already has.
 
 ### Set it up
 
@@ -309,6 +311,7 @@ Releasing: bump `version` in `packages/renderwise/package.json`, run `pnpm readm
 - Strict Mode and hydration: each committed render is counted once even though React double-invokes render in development (checked on React 18 and 19 in jsdom).
 - Overhead: about 2 microseconds per rendered component, so one render of 5,000 components takes roughly 11 ms longer in a jsdom benchmark (`docs/spikes/`). The event buffer holds 5,000 events by default; raise `maxEvents` for huge trees.
 - React Compiler: compiled components are recognised and the renders it skips are simply not seen (checked in jsdom, see `docs/spikes/`). Not checked in a full Vite or Next.js build.
+- The demos' Docs tab (`apps/docs-ui`) is tested in jsdom and builds in both demos, but its look has not been checked in a real browser.
 - Open-in-editor for Next.js was checked against `next dev` 15.5 (the address accepts the request and finds the file). It was not checked with a real editor, and older Next.js versions may differ.
 - `renderwise record` is tested with a fake browser only, not yet with a real Playwright browser.
 

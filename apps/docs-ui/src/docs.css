@@ -1,0 +1,352 @@
+/* Docs tab. Uses the demo's CSS variables, with fallbacks so it also works alone. */
+.dd-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  justify-content: center;
+  padding: 10px 12px;
+  background: color-mix(in srgb, var(--bg, #08090d) 82%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line, #22263a);
+}
+.dd-tabs,
+.dd-seg {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--line, #22263a);
+  border-radius: 12px;
+  background: var(--surface, #10121a);
+}
+.dd-tabs button,
+.dd-seg button {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted, #98a0b8);
+  background: transparent;
+  border: 0;
+  border-radius: 9px;
+  padding: 7px 18px;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.dd-seg button {
+  padding: 7px 14px;
+  font-size: 13px;
+}
+.dd-tabs button:hover,
+.dd-seg button:hover {
+  color: var(--text, #e8eaf2);
+}
+.dd-tabs button.on,
+.dd-seg button.on {
+  color: #fff;
+  background: linear-gradient(135deg, var(--accent, #7c8cff), var(--accent-2, #b39dff));
+}
+.dd-tabs button:focus-visible,
+.dd-seg button:focus-visible,
+.dd-nav button:focus-visible,
+.dd-code button:focus-visible {
+  outline: 2px solid var(--accent, #7c8cff);
+  outline-offset: 2px;
+}
+[role="tabpanel"][hidden] {
+  display: none;
+}
+
+.dd {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 28px 20px 140px;
+  color: var(--text, #e8eaf2);
+}
+.dd-head h1 {
+  margin: 0 0 6px;
+  font-size: 30px;
+  letter-spacing: -0.02em;
+}
+.dd-head p,
+.dd-lead,
+.dd-note {
+  color: var(--muted, #98a0b8);
+  margin: 0 0 14px;
+  max-width: 70ch;
+}
+.dd-grid {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 32px;
+  margin-top: 22px;
+}
+.dd-nav {
+  position: sticky;
+  top: 74px;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dd-nav button {
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  color: var(--muted, #98a0b8);
+  background: transparent;
+  border: 0;
+  border-left: 2px solid var(--line, #22263a);
+  padding: 7px 12px;
+  cursor: pointer;
+}
+.dd-nav button:hover {
+  color: var(--text, #e8eaf2);
+  border-left-color: var(--accent, #7c8cff);
+}
+.dd-sec {
+  scroll-margin-top: 74px;
+  padding-bottom: 30px;
+}
+.dd-sec h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  letter-spacing: -0.01em;
+}
+.dd-sec h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+.dd-steps {
+  list-style: none;
+  counter-reset: s;
+  padding: 0;
+  margin: 14px 0 0;
+  display: grid;
+  gap: 18px;
+}
+.dd-steps li {
+  counter-increment: s;
+  position: relative;
+  padding-left: 40px;
+}
+.dd-steps li::before {
+  content: counter(s);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent, #7c8cff);
+  background: var(--surface-2, #151825);
+  border: 1px solid var(--line-2, #2f344c);
+}
+.dd-steps p,
+.dd-ex p {
+  margin: 0 0 8px;
+  color: var(--muted, #98a0b8);
+}
+.dd-ex {
+  margin: 14px 0 20px;
+}
+
+.dd-code {
+  margin: 0;
+  border: 1px solid var(--line, #22263a);
+  border-radius: 12px;
+  background: var(--surface, #10121a);
+  overflow: hidden;
+}
+.dd-code figcaption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 8px 6px 14px;
+  font-size: 12px;
+  color: var(--muted, #98a0b8);
+  border-bottom: 1px solid var(--line, #22263a);
+  background: var(--surface-2, #151825);
+}
+.dd-code button {
+  font: inherit;
+  font-size: 12px;
+  color: var(--text, #e8eaf2);
+  background: transparent;
+  border: 1px solid var(--line-2, #2f344c);
+  border-radius: 7px;
+  padding: 3px 10px;
+  cursor: pointer;
+}
+.dd-code button:hover {
+  border-color: var(--accent, #7c8cff);
+}
+.dd-code pre {
+  margin: 0;
+  padding: 14px;
+  overflow-x: auto;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.dd-code code,
+.dd code {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+.dd-code code {
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+.dd-defs {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 0;
+}
+.dd-defs div {
+  padding: 12px 14px;
+  border: 1px solid var(--line, #22263a);
+  border-radius: 12px;
+  background: var(--surface, #10121a);
+}
+.dd-defs dt {
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+.dd-defs dd {
+  margin: 0;
+  color: var(--muted, #98a0b8);
+}
+
+.dd-rules {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+.dd-rule {
+  padding: 14px 16px;
+  border: 1px solid var(--line, #22263a);
+  border-radius: 12px;
+  background: var(--surface, #10121a);
+}
+.dd-rule header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.dd-rule p {
+  margin: 4px 0;
+}
+.dd-rule b {
+  display: inline-block;
+  margin-right: 6px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent-2, #b39dff);
+}
+.dd-rule .dd-not b {
+  color: var(--warn, #ffb454);
+}
+.dd-chip {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+  color: var(--text, #e8eaf2);
+  background: var(--surface-2, #151825);
+  border: 1px solid var(--line-2, #2f344c);
+}
+.dd-chip-soft {
+  color: var(--muted, #98a0b8);
+}
+
+.dd-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--line, #22263a);
+  border-radius: 12px;
+  margin-top: 12px;
+}
+.dd-table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.dd-table th,
+.dd-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line, #22263a);
+}
+.dd-table th {
+  color: var(--muted, #98a0b8);
+  font-weight: 600;
+  background: var(--surface-2, #151825);
+}
+.dd-table tr:last-child td {
+  border-bottom: 0;
+}
+.dd-list {
+  color: var(--muted, #98a0b8);
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+}
+.dd a {
+  color: var(--accent, #7c8cff);
+}
+
+/* themed scrollbars for the scrolling parts of the docs (Chromium + Firefox) */
+.dd-scroll,
+.dd-code pre {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-2, #2f344c) transparent;
+}
+.dd-scroll::-webkit-scrollbar,
+.dd-code pre::-webkit-scrollbar {
+  height: 8px;
+  width: 8px;
+}
+.dd-scroll::-webkit-scrollbar-track,
+.dd-code pre::-webkit-scrollbar-track {
+  background: transparent;
+}
+.dd-scroll::-webkit-scrollbar-thumb,
+.dd-code pre::-webkit-scrollbar-thumb {
+  background: var(--line-2, #2f344c);
+  border-radius: 8px;
+}
+.dd-scroll::-webkit-scrollbar-thumb:hover,
+.dd-code pre::-webkit-scrollbar-thumb:hover {
+  background: var(--accent, #7c8cff);
+}
+
+@media (max-width: 760px) {
+  .dd-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .dd-nav {
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .dd-nav button {
+    border: 1px solid var(--line, #22263a);
+    border-radius: 999px;
+    padding: 5px 12px;
+  }
+  .dd-head h1 {
+    font-size: 24px;
+  }
+}

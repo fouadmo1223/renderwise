@@ -35,6 +35,9 @@ importers:
 
   apps/demo-next:
     dependencies:
+      '@renderwise/docs-ui':
+        specifier: workspace:*
+        version: link:../docs-ui
       next:
         specifier: ^15.5.0
         version: 15.5.29(@types/node@22.20.8)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -91,6 +94,9 @@ importers:
 
   apps/demo-react:
     dependencies:
+      '@renderwise/docs-ui':
+        specifier: workspace:*
+        version: link:../docs-ui
       react:
         specifier: ^19.1.0
         version: 19.3.1
@@ -119,6 +125,22 @@ importers:
       vitest:
         specifier: ^2.1.0
         version: 2.1.9(@types/node@22.20.8)(jsdom@25.0.1)
+
+  apps/docs-ui:
+    dependencies:
+      '@renderwise/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@renderwise/panel':
+        specifier: workspace:*
+        version: link:../../packages/panel
+      react:
+        specifier: ^18 || ^19
+        version: 19.3.1
+    devDependencies:
+      '@types/react':
+        specifier: ^19.1.0
+        version: 19.3.3
 
   packages/core: {}
 

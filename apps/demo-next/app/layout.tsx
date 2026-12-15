@@ -1,5 +1,6 @@
 import "./demo.css";
 import "./store.css";
+import "@renderwise/docs-ui/docs.css";
 
 export const metadata = {
   title: "RenderWise + Next.js demo",

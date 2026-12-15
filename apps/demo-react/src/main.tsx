@@ -2,8 +2,10 @@
 import "@renderwise/react/init";
 import { startRenderWise } from "@renderwise/panel";
 import { createRoot } from "react-dom/client";
+import { DemoDocsTabs } from "@renderwise/docs-ui";
 import { App } from "./App";
 import "./style.css";
+import "@renderwise/docs-ui/docs.css";
 
 // 2) Start tracking + the floating panel (dev only; does nothing in production builds).
 //    privacy: "values" shows before → after prop values in the panel (default is "shape": types only).
@@ -15,4 +17,9 @@ startRenderWise({
   // "Used at src/App.tsx:110" links open your editor at that line.
 });
 
-createRoot(document.getElementById("root")!).render(<App />);
+// The page has two tabs: Demo (this app) and Docs (guides, rules, options, custom rules).
+createRoot(document.getElementById("root")!).render(
+  <DemoDocsTabs framework="vite">
+    <App />
+  </DemoDocsTabs>,
+);

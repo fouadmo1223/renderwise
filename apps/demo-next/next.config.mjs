@@ -8,6 +8,7 @@ const hosted = process.env.RENDERWISE_HOSTED === "1";
 /** @type {import('next').NextConfig} */
 const config = {
   reactStrictMode: true,
+  transpilePackages: ["@renderwise/docs-ui"], // the shared Docs tab ships as TypeScript source
   env: { RENDERWISE_FORCE: hosted ? "1" : "" },
   webpack(config, { isServer, dev }) {
     if (!hosted || dev || isServer) return config;

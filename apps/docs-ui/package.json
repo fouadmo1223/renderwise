@@ -1,0 +1,21 @@
+{
+  "name": "@renderwise/docs-ui",
+  "private": true,
+  "version": "0.0.0",
+  "description": "The Docs tab shared by the RenderWise demos",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./docs.css": "./src/docs.css"
+  },
+  "peerDependencies": {
+    "react": "^18 || ^19"
+  },
+  "dependencies": {
+    "@renderwise/core": "workspace:*",
+    "@renderwise/panel": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.0"
+  }
+}
