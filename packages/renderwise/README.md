@@ -81,7 +81,7 @@ createRoot(document.getElementById("root")!).render(<App />);
 
 ```tsx
 // main.tsx (Vite). Loads RenderWise only in dev, so production bundles never include it.
-// Untested so far: the plain version above is the one verified in this repo.
+// Checked in a Vite 8 production build: RenderWise is left out of every chunk. Not yet checked in a real browser.
 if (import.meta.env.DEV) {
   await import("renderwise/init"); // must finish BEFORE react-dom is loaded
   const { startRenderWise } = await import("renderwise");
