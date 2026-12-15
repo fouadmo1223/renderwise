@@ -1,6 +1,6 @@
 {
   "name": "renderwise",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Find out why your React components re-render, where, what it costs and how to fix it. Dev-only panel with plain-language explanations.",
   "license": "MIT",
   "type": "module",
@@ -70,8 +70,8 @@
     "url": "git+https://github.com/fouadmo1223/renderwise.git",
     "directory": "packages/renderwise"
   },
-  "homepage": "https://github.com/fouadmo1223/renderwise#readme",
   "bugs": {
     "url": "https://github.com/fouadmo1223/renderwise/issues"
-  }
+  },
+  "homepage": "https://renderwise-demo-react.vercel.app"
 }

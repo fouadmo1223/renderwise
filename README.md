@@ -4,7 +4,9 @@ Find out **why** your React components re-render, **where** in your code, **how 
 
 The React DevTools Profiler tells you _that_ something rendered. RenderWise tells you _why_, says how sure it is, and explains the fix. It never invents a cause: if it can't tell, it says "unknown".
 
-> **Status: early (0.0.x), not on npm yet.** Verified on React 18.3 and 19.3 (jsdom tests) and in the Vite demo. Next.js App Router works in tests (see `docs/spikes/`). Development builds only.
+**Live demos:** [React + Vite](https://renderwise-demo-react.vercel.app) · [Next.js App Router](https://renderwise-demo-next.vercel.app)
+
+> **Status: 1.0, on npm.** Verified on React 18.3 and 19.3 (jsdom tests) and in the Vite demo. Next.js App Router works in tests (see `docs/spikes/`). Development builds only.
 
 ## What you get
 
@@ -30,7 +32,7 @@ Every component also shows **Used at file:line**, a link that opens your editor 
 
 The hosted demos force RenderWise on (the `force` option) so you can try it. Hosted builds have no editor links.
 
-Or run it locally. Requirements: Node 20+ and pnpm.
+Or run it from a clone of the repo. Requirements: Node 20+ and pnpm.
 
 ```bash
 pnpm install
@@ -150,7 +152,7 @@ Default mode `shape` records only types (for example "object"), never values. Mo
 <!-- AUTO:packages:start -->
 | Package | Version | What it is |
 | --- | --- | --- |
-| `renderwise` | 1.0.0 | Find out why your React components re-render, where, what it costs and how to fix it. Dev-only panel with plain-language explanations. |
+| `renderwise` | 1.0.1 | Find out why your React components re-render, where, what it costs and how to fix it. Dev-only panel with plain-language explanations. |
 | `@renderwise/core` | 0.0.0 | Framework-independent event schema, redaction and store for RenderWise |
 | `@renderwise/react` | 0.0.0 | React fiber adapter for RenderWise (dev only). The only package that touches React internals. |
 | `@renderwise/panel` | 0.0.0 | Floating developer panel for RenderWise (vanilla DOM in a Shadow root, so it is never tracked itself) |
@@ -187,6 +189,6 @@ The README tables above are generated from the code. `pnpm test` fails if they a
 - HTML report export, timeline, custom rules API
 - Hook and static analysis, publish `renderwise` to npm
 
-## Repository
+## Links
 
-<https://github.com/fouadmo1223/renderwise> · License: MIT
+Source: <https://github.com/fouadmo1223/renderwise> · Demos: [React + Vite](https://renderwise-demo-react.vercel.app) · [Next.js](https://renderwise-demo-next.vercel.app) · License: MIT
