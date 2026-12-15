@@ -60,7 +60,7 @@
   ],
   "scripts": {
     "build": "tsup",
-    "prepublishOnly": "pnpm build"
+    "prepublishOnly": "pnpm --filter \"renderwise...\" build"
   },
   "peerDependencies": {
     "react": ">=18",
