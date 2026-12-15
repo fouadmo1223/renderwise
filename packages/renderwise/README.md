@@ -188,7 +188,7 @@ Default mode `shape` records only types (for example "object"), never values. Mo
 <!-- AUTO:packages:start -->
 | Package | Version | What it is |
 | --- | --- | --- |
-| `renderwise` | 1.3.0 | Find out why your React components re-render, where, what it costs and how to fix it. Dev-only panel with plain-language explanations. |
+| `renderwise` | 1.3.1 | Find out why your React components re-render, where, what it costs and how to fix it. Dev-only panel with plain-language explanations. |
 | `@renderwise/core` | 0.0.0 | Framework-independent event schema, redaction and store for RenderWise |
 | `@renderwise/react` | 0.0.0 | React fiber adapter for RenderWise (dev only). The only package that touches React internals. |
 | `@renderwise/panel` | 0.0.0 | Floating developer panel for RenderWise (vanilla DOM in a Shadow root, so it is never tracked itself) |
@@ -199,13 +199,15 @@ Default mode `shape` records only types (for example "object"), never values. Mo
 ```bash
 pnpm install
 pnpm dev        # run the demo
-pnpm test       # core, React 18, React 19, panel, demo end-to-end, README check
+pnpm test       # core, React 18, React 19, panel, both demos, CLI, Vite plugin, README check
 pnpm lint
 pnpm build
 pnpm readme     # regenerate the generated README sections
 ```
 
 The README tables above are generated from the code. `pnpm test` fails if they are out of date; run `pnpm readme` to fix them.
+
+Releasing: bump `version` in `packages/renderwise/package.json`, run `pnpm readme`, commit, tag `vX.Y.Z`, push both, then `npm publish --access public` from `packages/renderwise` (it builds first).
 
 ## Known limitations
 
