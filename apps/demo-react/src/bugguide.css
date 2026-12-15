@@ -2,24 +2,24 @@
   margin: 8px 0 0;
   padding: 8px 12px;
   border-radius: 8px;
-  border: 1px solid #2b2e39;
+  border: 1px solid var(--line-2);
   border-left-width: 4px;
-  background: #12141a;
+  background: var(--surface);
   font-size: 13.5px;
   line-height: 1.5;
   color: #c9cedc;
 }
 .note b {
-  color: #e7e9ee;
+  color: var(--text);
 }
 .note.bad {
-  border-left-color: #ff5d6c;
+  border-left-color: var(--bad);
 }
 .note.good {
-  border-left-color: #3ecf8e;
+  border-left-color: var(--good);
 }
 .note code {
-  background: #1a1c23;
+  background: var(--surface-2);
   padding: 0 5px;
   border-radius: 4px;
   font-size: 12.5px;
@@ -27,7 +27,7 @@
 .bugguide {
   margin-top: 48px;
   padding-top: 24px;
-  border-top: 1px solid #1d2029;
+  border-top: 1px solid var(--line);
 }
 .bugguide h2 {
   margin: 0 0 6px;
@@ -39,20 +39,20 @@
   margin-top: 14px;
 }
 .bg-item {
-  border: 1px solid #2b2e39;
+  border: 1px solid var(--line-2);
   border-left-width: 4px;
   border-radius: 12px;
   padding: 14px 16px;
-  background: #0f1116;
+  background: var(--surface);
 }
 .bg-item.bug {
-  border-left-color: #ff5d6c;
+  border-left-color: var(--bad);
 }
 .bg-item.fixed {
-  border-left-color: #3ecf8e;
+  border-left-color: var(--good);
 }
 .bg-item.design {
-  border-left-color: #7c8cff;
+  border-left-color: var(--accent);
 }
 .bg-item header {
   display: flex;
@@ -64,7 +64,7 @@
   font-size: 16px;
 }
 .bg-item code {
-  background: #1a1c23;
+  background: var(--surface-2);
   padding: 1px 7px;
   border-radius: 5px;
   font-size: 13px;
@@ -79,15 +79,15 @@
 }
 .bg-chip.bug {
   background: rgba(255, 93, 108, 0.18);
-  color: #ff5d6c;
+  color: var(--bad);
 }
 .bg-chip.fixed {
   background: rgba(62, 207, 142, 0.18);
-  color: #3ecf8e;
+  color: var(--good);
 }
 .bg-chip.design {
   background: rgba(124, 140, 255, 0.18);
-  color: #7c8cff;
+  color: var(--accent);
 }
 .bg-sec {
   margin-top: 8px;
@@ -96,7 +96,7 @@
   font-size: 11.5px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  color: #9aa0b0;
+  color: var(--muted);
 }
 .bg-sec p {
   margin: 2px 0 0;
@@ -129,15 +129,15 @@
 }
 .bg-code span {
   font-size: 11px;
-  color: #9aa0b0;
+  color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
 .bg-code pre {
   margin: 4px 0 0;
   padding: 10px 12px;
-  background: #0b0c10;
-  border: 1px solid #1d2029;
+  background: var(--bg);
+  border: 1px solid var(--line);
   border-radius: 8px;
   font-size: 12.5px;
   line-height: 1.5;
@@ -145,10 +145,10 @@
   color: #c9cedc;
 }
 .bg-code > div.on pre {
-  border-color: #7c8cff;
+  border-color: var(--accent);
 }
 .bg-find {
   margin: 10px 0 0;
   font-size: 13px;
-  color: #9aa0b0;
+  color: var(--muted);
 }

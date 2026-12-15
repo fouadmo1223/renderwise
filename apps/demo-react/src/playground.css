@@ -1,36 +1,15 @@
-/* ---- scrollbar (themed, Chromium + Firefox) ---- */
-html {
-  scrollbar-width: thin;
-  scrollbar-color: #2b2e39 #0b0c10;
-}
-::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-::-webkit-scrollbar-track {
-  background: #0b0c10;
-}
-::-webkit-scrollbar-thumb {
-  background: #2b2e39;
-  border-radius: 8px;
-  border: 2px solid #0b0c10;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #7c8cff;
-}
-
 /* ---- playground ---- */
 .play {
   margin-top: 48px;
   padding-top: 24px;
-  border-top: 1px solid #1d2029;
+  border-top: 1px solid var(--line);
 }
 .play h2 {
   margin: 0 0 6px;
   font-size: 20px;
 }
 .play code {
-  background: #1a1c23;
+  background: var(--surface-2);
   padding: 1px 6px;
   border-radius: 5px;
   font-size: 13px;
@@ -58,7 +37,7 @@ html {
 }
 .field > span {
   font-size: 12px;
-  color: #9aa0b0;
+  color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -67,8 +46,8 @@ input:not([type]),
 input[type="number"] {
   font: inherit;
   color: inherit;
-  background: #12141a;
-  border: 1px solid #2b2e39;
+  background: var(--surface);
+  border: 1px solid var(--line-2);
   border-radius: 8px;
   padding: 8px 10px;
   outline: none;
@@ -76,27 +55,27 @@ input[type="number"] {
   box-sizing: border-box;
 }
 input:focus-visible {
-  border-color: #7c8cff;
-  box-shadow: 0 0 0 3px rgba(124, 140, 255, 0.25);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(124, 140, 255, 0.28);
 }
 .seg {
   display: inline-flex;
-  border: 1px solid #2b2e39;
+  border: 1px solid var(--line-2);
   border-radius: 8px;
   overflow: hidden;
 }
 .seg button {
   border: none;
   border-radius: 0;
-  background: #12141a;
+  background: var(--surface);
   padding: 7px 12px;
 }
 .seg button + button {
-  border-left: 1px solid #2b2e39;
+  border-left: 1px solid var(--line-2);
 }
 .seg button[aria-pressed="true"] {
-  background: #7c8cff;
-  color: #0b0c10;
+  background: var(--accent);
+  color: var(--bg);
   font-weight: 600;
 }
 .check {
@@ -115,14 +94,14 @@ input:focus-visible {
   width: 18px;
   height: 18px;
   border-radius: 5px;
-  border: 1px solid #2b2e39;
-  background: #12141a;
+  border: 1px solid var(--line-2);
+  background: var(--surface);
   flex: none;
   position: relative;
 }
 .check input:checked + i {
-  background: #7c8cff;
-  border-color: #7c8cff;
+  background: var(--accent);
+  border-color: var(--accent);
 }
 .check input:checked + i::after {
   content: "";
@@ -131,7 +110,7 @@ input:focus-visible {
   top: 1px;
   width: 5px;
   height: 10px;
-  border: solid #0b0c10;
+  border: solid var(--bg);
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }
@@ -140,7 +119,7 @@ input:focus-visible {
 }
 .sep {
   height: 1px;
-  background: #1d2029;
+  background: var(--line);
   margin: 4px 0;
 }
 .profile {
@@ -148,9 +127,9 @@ input:focus-visible {
   align-items: center;
   gap: 14px;
   padding: 14px;
-  border: 1px solid #2b2e39;
+  border: 1px solid var(--line-2);
   border-radius: 12px;
-  background: #12141a;
+  background: var(--surface);
 }
 .profile.featured {
   box-shadow: 0 0 0 1px currentColor inset;
@@ -161,7 +140,7 @@ input:focus-visible {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  color: #0b0c10;
+  color: var(--bg);
   font-weight: 700;
   font-size: 18px;
 }
@@ -173,7 +152,7 @@ input:focus-visible {
 }
 .who span,
 .score span {
-  color: #9aa0b0;
+  color: var(--muted);
   font-size: 12px;
 }
 .score {
@@ -187,8 +166,8 @@ input:focus-visible {
 .props-box {
   margin: 12px 0 0;
   padding: 12px;
-  background: #0f1116;
-  border: 1px solid #1d2029;
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 10px;
   font-size: 12.5px;
   line-height: 1.5;
@@ -199,11 +178,23 @@ input:focus-visible {
   height: 8px;
 }
 .try {
-  color: #9aa0b0;
+  color: var(--muted);
   line-height: 1.7;
   margin-top: 20px;
   padding-left: 20px;
 }
 .try b {
-  color: #e7e9ee;
+  color: var(--text);
+}
+.profile {
+  transition:
+    border-color 0.2s,
+    transform 0.15s;
+}
+.profile:hover {
+  transform: translateY(-1px);
+}
+.play,
+.bugguide {
+  margin-top: 56px;
 }

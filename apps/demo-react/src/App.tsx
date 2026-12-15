@@ -38,7 +38,14 @@ const MemoProductCard = memo(ProductCard);
 
 // BUG 2 (parent-driven render): not memoized, receives no props, re-renders whenever App does.
 function Header() {
-  return <h1>RenderWise demo</h1>;
+  return (
+    <div className="hero">
+      <h1>RenderWise demo</h1>
+      <p className="lead">
+        See exactly why your React components re-render, where, and how to fix it.
+      </p>
+    </div>
+  );
 }
 
 // BUG 3 (slow render): heavy synchronous work on every render.
@@ -46,7 +53,19 @@ function SlowChart({ n }: { n: number }) {
   let x = 0;
   const end = performance.now() + 18;
   while (performance.now() < end) x += Math.sqrt(n + x);
-  return <div className="chart">Chart (slow render) {Math.round(x) % 10}</div>;
+  return (
+    <div className="chart">
+      <div className="chart-head">
+        <b>Revenue chart</b>
+        <span>slow render, about 18 ms</span>
+      </div>
+      <div className="bars">
+        {Array.from({ length: 16 }, (_, i) => (
+          <i key={i} style={{ height: `${20 + ((Math.round(x) + i * 37) % 75)}%` }} />
+        ))}
+      </div>
+    </div>
+  );
 }
 
 // BUG 4 (frequent renders): updates 10 times per second.
@@ -56,10 +75,10 @@ function Ticker() {
     const id = setInterval(() => setT((v) => v + 1), 100);
     return () => clearInterval(id);
   }, []);
-  return <span className="ticker">tick {t}</span>;
+  return <span className="pill ticker">tick {t}</span>;
 }
 
-export function App() {
+export function App({ framework = "React + Vite" }: { framework?: string }) {
   const [count, setCount] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [fixed, setFixed] = useState(false);
@@ -75,33 +94,67 @@ export function App() {
 
   return (
     <main>
+      <div className="topbar">
+        <span className="brand">
+          <i />
+          renderwise
+        </span>
+        <span className="badge">{framework}</span>
+        <kbd>Alt + Shift + R</kbd>
+      </div>
       <HeaderComp />
-      <p className="hint">
-        Open the RenderWise panel (bottom-right, or Alt+Shift+R). Click{" "}
-        <b>Bump counter</b> several times and read the Issues tab (the red notes on this
-        page say what is wrong). Then turn on <b>Apply fixes</b>, click Clear in the
-        panel, bump again and compare.
-      </p>
-      <div className="controls">
-        <button onClick={() => setCount((c) => c + 1)}>Bump counter ({count})</button>
-        <label>
+      <ol className="steps">
+        <li>
+          <span>1</span>
+          <div>
+            <b>Open the panel</b> with the pill at the bottom, then press{" "}
+            <b>Bump counter</b> a few times.
+          </div>
+        </li>
+        <li>
+          <span>2</span>
+          <div>
+            <b>Read the Issues tab.</b> The red notes below say what is wrong on this
+            page.
+          </div>
+        </li>
+        <li>
+          <span>3</span>
+          <div>
+            Turn on <b>Apply fixes</b>, press Clear in the panel, bump again and compare.
+          </div>
+        </li>
+      </ol>
+      <div className="toolbar">
+        <button className="primary" onClick={() => setCount((c) => c + 1)}>
+          Bump counter ({count})
+        </button>
+        <label className="check">
           <input
             type="checkbox"
             checked={fixed}
             onChange={(e) => setFixed(e.target.checked)}
-          />{" "}
-          Apply fixes
+          />
+          <i /> Apply fixes
         </label>
-        <label>
+        <label className="check">
           <input
             type="checkbox"
             checked={showTicker}
             onChange={(e) => setShowTicker(e.target.checked)}
-          />{" "}
-          Ticker
+          />
+          <i /> Ticker
         </label>
-        {showTicker && <Ticker />}
-        <span>Selected: {selected ?? "none"}</span>
+        <div className="pills">
+          {showTicker && <Ticker />}
+          <span className="pill">
+            Selected: <b>{selected ?? "none"}</b>
+          </span>
+        </div>
+      </div>
+      <div className="sec-title">
+        <h2>Slow chart</h2>
+        <span>re-renders on every click</span>
       </div>
       <ChartComp n={fixed ? 0 : count} />
       <p className={`note ${fixed ? "good" : "bad"}`}>
@@ -135,6 +188,10 @@ export function App() {
           </>
         )}
       </p>
+      <div className="sec-title">
+        <h2>24 memoized cards</h2>
+        <span>click one to select it</span>
+      </div>
       <section className="grid">
         {PRODUCTS.map((p) => (
           <MemoProductCard
@@ -147,6 +204,9 @@ export function App() {
       </section>
       <MemoBugGuide fixed={fixed} />
       <Playground />
+      <p className="foot">
+        RenderWise is dev-only. Hosted demos force it on so you can try it.
+      </p>
     </main>
   );
 }

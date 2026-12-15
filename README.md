@@ -23,7 +23,14 @@ Every component also shows **Used at file:line**, a link that opens your editor 
 
 ## Try it
 
-Requirements: Node 20+ and pnpm.
+**Live demos** (no install):
+
+- React + Vite: https://renderwise-demo-react.vercel.app
+- Next.js App Router: https://renderwise-demo-next.vercel.app
+
+The hosted demos force RenderWise on (the `force` option) so you can try it. Hosted builds have no editor links.
+
+Or run it locally. Requirements: Node 20+ and pnpm.
 
 ```bash
 pnpm install
