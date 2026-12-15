@@ -26,6 +26,8 @@ const issue = (component: string) => ({
   confidence: "certain" as const,
   component,
   title: `${component} gets a new object every render`,
+  fix: "Create the value once, outside the component.",
+  whenNotToFix: "If the component is cheap, leave it.",
 });
 const report = (
   label: string,
@@ -79,6 +81,8 @@ it("exits 1 when a new issue appears, unless --fail-on never", () => {
   expect(r.status).toBe(1);
   expect(r.stdout).toContain("renderwise: worse");
   expect(r.stdout).toContain("new: Card gets a new object every render");
+  expect(r.stdout).toContain("how to fix: Create the value once, outside the component.");
+  expect(r.stdout).toContain("but not if: If the component is cheap, leave it.");
   expect(run("compare", a, b, "--fail-on", "never").status).toBe(0);
 });
 

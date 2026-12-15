@@ -42,8 +42,13 @@ export function formatComparison(
     `${base.label ?? "baseline"} → ${now.label ?? "current"}: ` +
       `${cmp.fixed.length} fixed, ${cmp.introduced.length} new, ${cmp.remaining.length} remaining issues`,
   );
-  for (const i of cmp.introduced)
+  for (const i of cmp.introduced) {
     lines.push(b(`new: ${i.title} (${i.component}, ${i.severity})`));
+    // The guidance is plain text from the rule, so it is shown as is. Older reports have none.
+    const sub = md ? "  - " : "      ";
+    if (i.fix) lines.push(`${sub}how to fix: ${i.fix}`);
+    if (i.whenNotToFix) lines.push(`${sub}but not if: ${i.whenNotToFix}`);
+  }
   for (const i of cmp.fixed) lines.push(b(`fixed: ${i.title} (${i.component})`));
   const changed = cmp.components.filter((c) => c.change !== "same");
   if (changed.length) {

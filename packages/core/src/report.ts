@@ -30,6 +30,12 @@ export interface ReportIssue {
   confidence: Issue["confidence"];
   component: string;
   title: string;
+  /** Plain-language guidance, same text as the panel. Absent in reports saved before 1.4.0. */
+  why?: string;
+  impact?: string;
+  fix?: string;
+  whenNotToFix?: string;
+  verify?: string;
 }
 /** A shareable, privacy-safe snapshot. Contains no prop values and no file paths. */
 export interface Report {
@@ -92,6 +98,11 @@ export function buildReport(
       confidence: i.confidence,
       component: i.component,
       title: i.title,
+      why: i.why,
+      impact: i.impact,
+      fix: i.fix,
+      whenNotToFix: i.whenNotToFix,
+      verify: i.verify,
     })),
   };
 }

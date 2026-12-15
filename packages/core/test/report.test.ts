@@ -38,8 +38,47 @@ describe("report", () => {
     expect(r.totals.renders).toBe(9);
     expect(r.totals.wasted).toBe(8);
     expect(r.issues.length).toBeGreaterThan(0);
-    expect(JSON.stringify(r)).not.toMatch(/source|file|value/i);
+    // Only names, counts and rule text: no source locations and no recorded prop values.
+    expect(Object.keys(r.components[0]!).sort()).toEqual(
+      [
+        "avgMs",
+        "causes",
+        "isMemo",
+        "maxMs",
+        "name",
+        "renders",
+        "totalMs",
+        "updates",
+        "wasted",
+      ].sort(),
+    );
+    expect(JSON.stringify(r)).not.toMatch(/"source"|"file"|"preview"/i);
     expect(isReport({})).toBe(false);
+  });
+
+  it("carries the fix guidance so a report alone says what to do", () => {
+    const issues = report(bad).issues;
+    expect(issues.length).toBeGreaterThan(0);
+    for (const i of issues) {
+      expect(i.fix).toBeTruthy();
+      expect(i.whenNotToFix).toBeTruthy();
+      expect(i.verify).toBeTruthy();
+      expect(i.why).toBeTruthy();
+      expect(i.impact).toBeTruthy();
+    }
+  });
+
+  it("compare still works on a report saved before the guidance existed", () => {
+    const old = report(good);
+    const oldBad = report(bad);
+    for (const i of oldBad.issues) {
+      delete i.fix;
+      delete i.whenNotToFix;
+      delete i.why;
+      delete i.impact;
+      delete i.verify;
+    }
+    expect(compareReports(old, oldBad).verdict).toBe("worse");
   });
 
   it("compare: an issue that went away is 'fixed' and the verdict is better", () => {

@@ -17,7 +17,7 @@ A small floating panel in your app (press **Alt+Shift+R**) with three tabs:
 - **Issues**: each problem explained as _what happened, why, what it costs, how to fix it, when NOT to fix it, how to check it worked_.
 
 - **Before / after**: save a baseline, make your fix, repeat the same actions, and the Overview tells you what got better or worse and which issues were fixed.
-- **Export**: one click downloads a JSON report (counts, causes and issues only: no prop values, no file paths) you can share or attach to a pull request.
+- **Export**: one click downloads a JSON report (counts, causes, issues and how to fix each one: no prop values, no file paths) you can share or attach to a pull request.
 
 Every component also shows **Used at file:line**, a link that opens your editor at that line.
 
@@ -122,7 +122,7 @@ Reports from the panel (**Save baseline** / **Export**) are plain JSON with no p
 npx renderwise compare reports/baseline.json reports/current.json
 ```
 
-It prints what was fixed, what is new and which components changed, then exits 0 (fine), 1 (worse) or 2 (bad usage or not a report).
+It prints what was fixed, what is new (with how to fix it and when not to) and which components changed, then exits 0 (fine), 1 (worse) or 2 (bad usage or not a report).
 
 | Option | Default | What it does |
 | --- | --- | --- |
@@ -188,7 +188,7 @@ Default mode `shape` records only types (for example "object"), never values. Mo
 <!-- AUTO:packages:start -->
 | Package | Version | What it is |
 | --- | --- | --- |
-| `renderwise` | 1.3.1 | Find out why your React components re-render, where, what it costs and how to fix it. Dev-only panel with plain-language explanations. |
+| `renderwise` | 1.4.0 | Find out why your React components re-render, where, what it costs and how to fix it. Dev-only panel with plain-language explanations. |
 | `@renderwise/core` | 0.0.0 | Framework-independent event schema, redaction and store for RenderWise |
 | `@renderwise/react` | 0.0.0 | React fiber adapter for RenderWise (dev only). The only package that touches React internals. |
 | `@renderwise/panel` | 0.0.0 | Floating developer panel for RenderWise (vanilla DOM in a Shadow root, so it is never tracked itself) |
