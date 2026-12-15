@@ -7,9 +7,11 @@
     "test": "vitest run"
   },
   "devDependencies": {
+    "@babel/core": "^8.1.7",
     "@renderwise/core": "workspace:*",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
+    "babel-plugin-react-compiler": "^1.0.0",
     "jsdom": "^25.0.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
