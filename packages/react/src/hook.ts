@@ -27,7 +27,7 @@ function getGlobal(): Record<string, unknown> | null {
   return null;
 }
 
-declare const process: { env: { NODE_ENV?: string } };
+declare const process: { env: Record<string, string | undefined> };
 
 /**
  * Written as the exact expression `process.env.NODE_ENV` so bundlers (Vite, webpack, Next.js)
@@ -37,6 +37,28 @@ declare const process: { env: { NODE_ENV?: string } };
 export function isProductionBuild(): boolean {
   try {
     return process.env.NODE_ENV === "production";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * true when this is a production build that was set up for profiling (renderwise/vite with
+ * `profiling: true`, or renderwise/next with `profiling: true`, or window.__RENDERWISE_PROFILING__ = true).
+ * Written as the exact expression Next.js replaces at build time.
+ */
+export function isProfilingMode(): boolean {
+  try {
+    if (
+      (globalThis as { __RENDERWISE_PROFILING__?: unknown }).__RENDERWISE_PROFILING__ ===
+      true
+    )
+      return true;
+  } catch {
+    /* ignore */
+  }
+  try {
+    return process.env.NEXT_PUBLIC_RENDERWISE_PROFILING === "1";
   } catch {
     return false;
   }
@@ -52,7 +74,7 @@ export function getHookState(): RenderWiseHookState | null {
 export function installHook(opts: { force?: boolean } = {}): RenderWiseHookState | null {
   const g = getGlobal();
   if (!g || typeof (g as { window?: unknown }).window === "undefined") return null;
-  if (isProductionBuild() && !opts.force) return null;
+  if (isProductionBuild() && !opts.force && !isProfilingMode()) return null;
 
   const existing = g[GLOBAL_KEY] as AnyHook | undefined;
   if (existing?.__renderwise) return existing.__renderwise;

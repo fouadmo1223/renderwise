@@ -133,6 +133,19 @@ It only runs on the dev server. It puts your project folder and Vite's own `/__o
 
 **Choosing the editor:** next to every **Used at** link there is an **Open with** menu. The default is *Dev server default* (the editor the dev server finds). Pick VS Code, VS Code Insiders, Cursor, Windsurf, Zed or WebStorm and the link opens that editor directly through its own link (`zed://file/…`, `cursor://file/…`). Your choice is remembered in the browser. That needs the project folder, which the Vite plugin and `withRenderWise` provide.
 
+### Measure a production build
+
+The dev build of React is slower than production, so timings can look worse than your users see. To measure a production-like app, use React's own **profiling build** (it is production React with timings kept in). It is opt-in and only for you; do not ship it.
+
+```ts
+// vite.config.ts
+plugins: [react(), renderwise({ profiling: true })];
+```
+
+Then `vite build` and `vite preview` (or serve `dist`). The plugin swaps `react-dom/client` for `react-dom/profiling`, keeps component names in the minified bundle, and tells RenderWise it is allowed to run. Keep your `renderwise/init` and `startRenderWise()` lines as they are, and open the panel as usual. For Next.js use `withRenderWise(config, { profiling: true })` and run `next build`; it turns on React's production profiling build (`experimental.reactProductionProfiling`) and the same switch. Without the option, production builds do nothing, as before.
+
+In a profiling build you get real render counts, times, causes and issues, but **no** "Used at" source locations, and the Tree tab cannot change values (production React does not allow it).
+
 ### Check reports in CI
 
 Reports from the panel (**Save baseline** / **Export**) are plain JSON with no prop values and no file paths, so they are safe to commit. The `renderwise` command compares two of them and fails the job when things got worse:
@@ -281,7 +294,7 @@ Default mode `shape` records only types (for example "object"), never values. Mo
 <!-- AUTO:packages:start -->
 | Package | Version | What it is |
 | --- | --- | --- |
-| `renderwise` | 1.11.0 | Find out why your React components re-render, where, what it costs and how to fix it. Dev-only panel with plain-language explanations. |
+| `renderwise` | 1.12.0 | Find out why your React components re-render, where, what it costs and how to fix it. Dev-only panel with plain-language explanations. |
 | `@renderwise/core` | 0.0.0 | Framework-independent event schema, redaction and store for RenderWise |
 | `@renderwise/react` | 0.0.0 | React fiber adapter for RenderWise (dev only). The only package that touches React internals. |
 | `@renderwise/panel` | 0.0.0 | Floating developer panel for RenderWise (vanilla DOM in a Shadow root, so it is never tracked itself) |
@@ -304,7 +317,7 @@ Releasing: bump `version` in `packages/renderwise/package.json`, run `pnpm readm
 
 ## Known limitations
 
-- Development builds only. Production builds do nothing.
+- Development builds only, unless you opt in to a profiling build (see "Measure a production build"). Plain production builds do nothing. The Vite profiling build was checked in a real Chromium page on Vite 8 and React 19 (same 2 issues found as in dev, with real timings). The Next.js profiling switch is covered by a config test only: it was not run in a real `next build` yet. Next's minifier may rename components in that build.
 - Only committed renders are seen, not renders React discarded.
 - Component names come from `displayName` or the function name. Bundlers can rename `const X = memo(function X() {})` to `X2`; declare the function separately instead.
 - Hook state changes are reported by hook index, because React does not expose hook names at runtime.

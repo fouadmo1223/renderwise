@@ -14,13 +14,30 @@ type NextConfigFn = (
 ) => NextConfigObject | Promise<NextConfigObject>;
 
 const DEV_PHASE = "phase-development-server";
+const BUILD_PHASE = "phase-production-build";
 
 export function withRenderWise(
   config: NextConfigObject | NextConfigFn = {},
-  options: { root?: string } = {},
+  options: {
+    root?: string;
+    /**
+     * Also work in `next build`: turns on React's production profiling build, so you can measure a
+     * production-like app. Real render times; no source locations, and values cannot be changed.
+     * Do not ship this build to users.
+     */
+    profiling?: boolean;
+  } = {},
 ): NextConfigFn {
   return async (phase, ctx) => {
     const resolved = typeof config === "function" ? await config(phase, ctx) : config;
+    if (phase === BUILD_PHASE && options.profiling) {
+      const experimental = (resolved.experimental ?? {}) as Record<string, unknown>;
+      return {
+        ...resolved,
+        env: { ...resolved.env, NEXT_PUBLIC_RENDERWISE_PROFILING: "1" },
+        experimental: { ...experimental, reactProductionProfiling: true },
+      } as NextConfigObject;
+    }
     if (phase !== DEV_PHASE) return resolved;
     return {
       ...resolved,
