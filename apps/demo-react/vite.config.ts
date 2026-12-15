@@ -1,6 +1,7 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import path from "node:path";
+import renderwiseVite from "../../packages/renderwise/src/vite";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -12,10 +13,9 @@ const hosted = process.env.RENDERWISE_HOSTED === "1";
 
 // Use package sources directly in the demo so no build step is needed while developing.
 export default defineConfig({
-  plugins: [react()],
-  // Lets the panel build "open in editor" links (absolute folder of this app).
-  // On the hosted demo there is no local folder, so editor links are off.
-  define: { __PROJECT_ROOT__: JSON.stringify(hosted ? "" : here) },
+  // The renderwise plugin gives the panel this app's folder and Vite's open-in-editor endpoint
+  // (dev server only, so the hosted demo has no editor links).
+  plugins: [react(), renderwiseVite()],
   build: { minify: hosted ? false : "esbuild" },
   resolve: {
     alias: [

@@ -10,7 +10,7 @@ export interface RenderWiseOptions {
   privacy?: PrivacyMode;
   maxEvents?: number;
   /** Makes "Used at file:line" links open your editor. `root` = absolute folder the dev server serves. */
-  editor?: { name?: EditorId; root?: string };
+  editor?: { name?: EditorId; root?: string; endpoint?: string };
   /** Receives non-fatal problems (hook not found, unexpected fiber shape, internal errors). */
   onWarning?: (message: string) => void;
   /** Run even in a production build. For public demos only (see OPTION_DOCS). */
@@ -52,10 +52,10 @@ export const OPTION_DOCS: Record<
     description: "How many renders to keep. The oldest are dropped first.",
   },
   editor: {
-    type: "{ name?: EditorId; root?: string }",
+    type: "{ name?: EditorId; root?: string; endpoint?: string }",
     default: "none",
     description:
-      "Makes the “Used at file:line” links open your editor. name: vscode (default), vscode-insiders, cursor, windsurf or webstorm. root: the absolute folder your dev server serves.",
+      "Makes the “Used at file:line” links open your editor. name: vscode (default), vscode-insiders, cursor, windsurf or webstorm. root: the absolute folder your dev server serves. endpoint: a dev-server URL that opens a file (Vite has /__open-in-editor); the link then asks the server instead of using a vscode:// URL. The renderwise/vite plugin sets root and endpoint for you.",
   },
   force: {
     type: "boolean",
@@ -70,6 +70,21 @@ export const OPTION_DOCS: Record<
       "Receives non-fatal problems (hook not found, unexpected React internals).",
   },
 };
+
+/** Fills editor.root / editor.endpoint from what the renderwise/vite plugin put on the page. */
+function resolveEditor(editor: RenderWiseOptions["editor"]): RenderWiseOptions["editor"] {
+  const injected =
+    typeof window !== "undefined"
+      ? (window as unknown as { __RENDERWISE__?: { root?: string; endpoint?: string } })
+          .__RENDERWISE__
+      : undefined;
+  if (!injected) return editor;
+  return {
+    ...editor,
+    root: editor?.root ?? injected.root,
+    endpoint: editor?.endpoint ?? injected.endpoint,
+  };
+}
 
 export interface RenderWiseInstance {
   store: EventStore;
@@ -115,7 +130,7 @@ export function startRenderWise(opts: RenderWiseOptions = {}): RenderWiseInstanc
     position: opts.position,
     theme: opts.theme,
     hotkey: opts.hotkey,
-    editor: opts.editor,
+    editor: resolveEditor(opts.editor),
     controls,
   });
   return {

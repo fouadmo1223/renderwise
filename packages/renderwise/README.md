@@ -68,7 +68,7 @@ import { App } from "./App";
 
 startRenderWise({
   privacy: "values", // optional: show before → after values
-  editor: { name: "vscode", root: "/absolute/path/to/your/app" }, // optional: open-in-editor links
+  editor: { name: "vscode", root: "/absolute/path/to/your/app" }, // optional: open-in-editor links (not needed with the Vite plugin)
 });
 
 createRoot(document.getElementById("root")!).render(<App />);
@@ -101,6 +101,19 @@ startRenderWise();
 
 It stays off in `next build` production output, like everywhere else. Do not import `renderwise/init` in `_app.tsx` or a layout: by then react-dom is already loaded and nothing would be observed. Working examples: `apps/demo-next` (App Router) and `apps/demo-next-pages` (Pages Router).
 
+### Vite: open files in your editor
+
+Add the plugin and the "Used at" links open your editor at that line, with no `editor` option:
+
+```ts
+// vite.config.ts
+import renderwise from "renderwise/vite";
+
+export default defineConfig({ plugins: [react(), renderwise()] });
+```
+
+It only runs on the dev server. It puts your project folder and Vite's own `/__open-in-editor` address on the page, and the panel asks the dev server to open the file. Vite uses [launch-editor](https://github.com/yyx990803/launch-editor), which opens the editor that is already running (set the `LAUNCH_EDITOR` environment variable if it picks the wrong one). The plugin takes `root` and `endpoint` if you need to change them.
+
 ### Options
 
 <!-- AUTO:options:start -->
@@ -112,7 +125,7 @@ It stays off in `next build` production output, like everywhere else. Do not imp
 | `hotkey` | `string` | `"Alt+Shift+R"` | Opens and closes the panel. |
 | `privacy` | `"shape" \| "values"` | `"shape"` | shape records only types (safe). values also records short previews, so the panel can show before → after. Sensitive prop names (password, token, secret, …) are always masked. |
 | `maxEvents` | `number` | `5000` | How many renders to keep. The oldest are dropped first. |
-| `editor` | `{ name?: EditorId; root?: string }` | `none` | Makes the “Used at file:line” links open your editor. name: vscode (default), vscode-insiders, cursor, windsurf or webstorm. root: the absolute folder your dev server serves. |
+| `editor` | `{ name?: EditorId; root?: string; endpoint?: string }` | `none` | Makes the “Used at file:line” links open your editor. name: vscode (default), vscode-insiders, cursor, windsurf or webstorm. root: the absolute folder your dev server serves. endpoint: a dev-server URL that opens a file (Vite has /__open-in-editor); the link then asks the server instead of using a vscode:// URL. The renderwise/vite plugin sets root and endpoint for you. |
 | `force` | `boolean` | `false` | Runs RenderWise even in a production build. For public demos only: production React has no render timings or source info, and your visitors would pay the cost. Never use it in a real app. |
 | `onWarning` | `(message: string) => void` | `console.warn` | Receives non-fatal problems (hook not found, unexpected React internals). |
 <!-- AUTO:options:end -->
@@ -152,7 +165,7 @@ Default mode `shape` records only types (for example "object"), never values. Mo
 <!-- AUTO:packages:start -->
 | Package | Version | What it is |
 | --- | --- | --- |
-| `renderwise` | 1.1.0 | Find out why your React components re-render, where, what it costs and how to fix it. Dev-only panel with plain-language explanations. |
+| `renderwise` | 1.2.0 | Find out why your React components re-render, where, what it costs and how to fix it. Dev-only panel with plain-language explanations. |
 | `@renderwise/core` | 0.0.0 | Framework-independent event schema, redaction and store for RenderWise |
 | `@renderwise/react` | 0.0.0 | React fiber adapter for RenderWise (dev only). The only package that touches React internals. |
 | `@renderwise/panel` | 0.0.0 | Floating developer panel for RenderWise (vanilla DOM in a Shadow root, so it is never tracked itself) |
@@ -186,7 +199,7 @@ The README tables above are generated from the code. `pnpm test` fails if they a
 
 ## Roadmap
 
-- Open files in the editor directly, without a browser prompt (Vite plugin)
+- Open-in-editor for Next.js (the Vite plugin covers Vite today)
 - Regression checks in CI from exported reports
 - Checking App Router and Pages Router in a real browser
 - HTML report export, timeline, custom rules API

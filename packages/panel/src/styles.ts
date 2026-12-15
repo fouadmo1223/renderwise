@@ -118,7 +118,7 @@ code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-siz
 
 .src-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:6px; padding:6px 8px; background:var(--bg); border:1px solid var(--line); border-radius:8px }
 .lbl-inline { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.5px; font-weight:600; cursor:help }
-a.src { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size:12px; text-decoration:none; border-bottom:1px dashed var(--accent) } a.src:hover { background: color-mix(in srgb, var(--accent) 16%, transparent) }
+a.src { cursor:pointer; font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size:12px; text-decoration:none; border-bottom:1px dashed var(--accent) } a.src:hover { background: color-mix(in srgb, var(--accent) 16%, transparent) }
 .mini { padding:0 8px; font-size:11px; line-height:1.7 }
 
 /* Custom dropdown */

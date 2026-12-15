@@ -261,6 +261,46 @@ describe("panel", () => {
     );
     expect(a.textContent).toBe("src/App.tsx:110:7");
   });
+  it("with an endpoint, clicking the source asks the dev server to open the file", async () => {
+    const calls: string[] = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = ((u: string) => {
+      calls.push(String(u));
+      return Promise.resolve(new Response(""));
+    }) as typeof fetch;
+    try {
+      const store = new EventStore();
+      const sr = mount(store, {
+        editor: { root: "/proj", endpoint: "/__open-in-editor" },
+      });
+      store.add([
+        {
+          ...ev("Card", "mount"),
+          source: {
+            file: "http://localhost:5173/src/App.tsx",
+            line: 12,
+            column: 5,
+            tier: "A",
+            precision: "call-site",
+            mapped: true,
+          },
+        },
+      ]);
+      await tick();
+      click(sr.querySelector("[data-act=open]"));
+      click(sr.querySelector("[data-tab=components]"));
+      click(sr.querySelector("[data-comp]"));
+      const a = sr.querySelector("a.src") as HTMLAnchorElement;
+      expect(a.getAttribute("href")).toBeNull();
+      expect(sr.querySelector(".src-row")?.textContent).not.toContain("editor: { root }");
+      click(a);
+      expect(calls).toEqual([
+        "/__open-in-editor?file=" + encodeURIComponent("/proj/src/App.tsx:12:5"),
+      ]);
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
   it("without a root it shows the path and explains how to enable the link", async () => {
     const store = new EventStore();
     const sr = mount(store);

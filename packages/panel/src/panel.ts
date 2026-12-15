@@ -25,7 +25,7 @@ export interface PanelOptions {
   theme?: "dark" | "light";
   hotkey?: string; // e.g. "Alt+Shift+R"
   /** Where to open files. `root` is the absolute folder the dev server serves (needed to build editor links). */
-  editor?: { name?: EditorId; root?: string };
+  editor?: { name?: EditorId; root?: string; endpoint?: string };
   controls: { pause(): void; resume(): void; clear(): void; isPaused(): boolean };
 }
 export interface PanelHandle {
@@ -131,6 +131,7 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
   const srcByName = new Map<string, SourceLocation>();
   const editorName: EditorId = opts.editor?.name ?? "vscode";
   const editorRoot = opts.editor?.root;
+  const editorEndpoint = opts.editor?.endpoint;
   interface Resolved {
     path: string | null;
     line: number;
@@ -189,11 +190,12 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
     const r = resolveSource(l);
     const text = shortPath(r, l);
     const url = r.path ? editorUrl(editorName, r.path, r.line, r.column) : null;
+    const viaServer = !!(editorEndpoint && r.path);
     const approx = r.mapped
       ? ""
       : ' <span class="muted small" title="Position in the bundled code. The original line appears once the source map loads.">(approximate)</span>';
     const copy = `${r.path ?? l.file}:${r.line}:${r.column}`;
-    return `<div class="src-row"><span class="lbl-inline" title="Where this component is written in JSX (the call site), not where the function is defined.">Used at</span>${url ? `<a class="src" href="${esc(url)}" title="Open in ${esc(editorName)}">${esc(text)}</a>` : `<code>${esc(text)}</code>`}${approx}<button class="mini" data-copy="${esc(copy)}">Copy</button>${url ? "" : '<span class="muted small">Pass <code>editor: { root }</code> to enable the open link.</span>'}</div>`;
+    return `<div class="src-row"><span class="lbl-inline" title="Where this component is written in JSX (the call site), not where the function is defined.">Used at</span>${viaServer ? `<a class="src" role="button" tabindex="0" data-open="${esc(copy)}" title="Open in your editor">${esc(text)}</a>` : url ? `<a class="src" href="${esc(url)}" title="Open in ${esc(editorName)}">${esc(text)}</a>` : `<code>${esc(text)}</code>`}${approx}<button class="mini" data-copy="${esc(copy)}">Copy</button>${url || viaServer ? "" : '<span class="muted small">Pass <code>editor: { root }</code> to enable the open link.</span>'}</div>`;
   }
   let scheduled = false;
   let dead = false;
@@ -770,12 +772,21 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
     if (justDragged) return;
     const target = ev.target as HTMLElement;
     const t = target.closest<HTMLElement>(
-      "[data-act],[data-tab],[data-comp],[data-issue],[data-sort],[data-goissue],[data-gocomp],[data-render],[data-copy]",
+      "[data-act],[data-tab],[data-comp],[data-issue],[data-sort],[data-goissue],[data-gocomp],[data-render],[data-copy],[data-open]",
     );
     const outsideDd = ddOpen && !target.closest(".dd");
     if (outsideDd) ddOpen = false; // click anywhere else closes the dropdown
     if (!t) {
       if (outsideDd) render();
+      return;
+    }
+    if (t.dataset.open !== undefined) {
+      if (editorEndpoint && typeof fetch === "function") {
+        const sep = editorEndpoint.includes("?") ? "&" : "?";
+        fetch(`${editorEndpoint}${sep}file=${encodeURIComponent(t.dataset.open)}`).catch(
+          () => {},
+        );
+      }
       return;
     }
     if (t.dataset.copy !== undefined) {

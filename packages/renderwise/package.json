@@ -1,6 +1,6 @@
 {
   "name": "renderwise",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Find out why your React components re-render, where, what it costs and how to fix it. Dev-only panel with plain-language explanations.",
   "license": "MIT",
   "type": "module",
@@ -30,6 +30,16 @@
       "require": {
         "types": "./dist/init.d.cts",
         "default": "./dist/init.cjs"
+      }
+    },
+    "./vite": {
+      "import": {
+        "types": "./dist/vite.d.ts",
+        "default": "./dist/vite.js"
+      },
+      "require": {
+        "types": "./dist/vite.d.cts",
+        "default": "./dist/vite.cjs"
       }
     }
   },
