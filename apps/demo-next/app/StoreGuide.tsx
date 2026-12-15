@@ -66,7 +66,7 @@ const ITEMS: Item[] = [
     wrong:
       "A setInterval updates state every 250 ms, so only LiveOrders re-renders (its parent does not) and it is cheap. This is not a bug: it shows what a “frequent renders” warning looks like.",
     why: "Harmless here. The same pattern on a heavy component would keep the main thread busy.",
-    fix: "Update less often, or only when the value really changes. Untick Live orders to stop it.",
+    fix: "Update less often, or only when the value really changes. Tick Live orders to see it, untick it to stop.",
     before: `setInterval(() => setN((v) => v + 1), 250); // 4x per second`,
     after: `setInterval(() => setN((v) => v + 1), 2000); // every 2 seconds`,
     find: "Issues → “LiveOrders updated N times in this recording”",

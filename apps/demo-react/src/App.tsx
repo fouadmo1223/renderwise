@@ -82,7 +82,7 @@ export function App({ framework = "React + Vite" }: { framework?: string }) {
   const [count, setCount] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [fixed, setFixed] = useState(false);
-  const [showTicker, setShowTicker] = useState(true);
+  const [showTicker, setShowTicker] = useState(false);
 
   const stableSelect = useCallback((id: number) => setSelected(id), []);
   const settings = fixed ? SETTINGS : { currency: "USD", showPrice: true }; // new object each render when not fixed

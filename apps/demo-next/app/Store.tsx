@@ -79,7 +79,7 @@ export function Store() {
   const [cartCount, setCartCount] = useState(0);
   const [lastAdded, setLastAdded] = useState<number | null>(null);
   const [fixed, setFixed] = useState(false);
-  const [live, setLive] = useState(true);
+  const [live, setLive] = useState(false);
 
   const stableAdd = useCallback((id: number) => {
     setLastAdded(id);

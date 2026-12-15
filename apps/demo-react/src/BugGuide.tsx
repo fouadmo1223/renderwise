@@ -66,7 +66,7 @@ const MemoHeader = memo(Header); // skips renders when props are the same`,
     wrong:
       "A setInterval sets state every 100 ms, so Ticker re-renders 10 times per second. Only Ticker re-renders (its parent does not), and it is cheap, so this is not a real bug. It is here to show what a “frequent renders” warning looks like.",
     why: "Harmless here, but the same pattern on a heavy component would keep the main thread busy.",
-    fix: "Update less often, or only when the value really changes. Untick Ticker to stop it.",
+    fix: "Update less often, or only when the value really changes. Tick Ticker to see it, untick it to stop.",
     before: `setInterval(() => setT((v) => v + 1), 100); // 10x per second`,
     after: `setInterval(() => setT((v) => v + 1), 1000); // 1x per second`,
     find: "Issues → “Ticker updated N times in this recording”",

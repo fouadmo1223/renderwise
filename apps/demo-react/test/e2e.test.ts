@@ -32,7 +32,6 @@ it("detects the demo's planted bugs, and 'Apply fixes' removes them", async () =
     [...el.querySelectorAll("label")]
       .find((l) => l.textContent?.includes(label))!
       .querySelector("input")!;
-  act(() => box("Ticker").click()); // switch the 100ms ticker off: keep the test deterministic
 
   rl.clear();
   for (let i = 0; i < 6; i++) act(() => bump().click());

@@ -31,7 +31,7 @@ it("the Next demo's examples are detected, and 'Apply fixes' removes them", asyn
     [...el.querySelectorAll("label")]
       .find((l) => l.textContent?.includes(label))!
       .querySelector("input")!;
-  act(() => box("Live orders").click()); // stop the 250 ms updates so the test is deterministic
+  // "Live orders" starts unchecked, so no 250 ms updates run: the test stays deterministic
 
   rw.clear();
   for (let i = 0; i < 6; i++) act(() => bump().click());
