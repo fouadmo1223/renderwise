@@ -1,16 +1,20 @@
 import type { ComponentSummary } from "./summary";
 import type { Confidence } from "./types";
+import { runCustomRules, type CustomRule } from "./custom-rules";
 
 export type Severity = "critical" | "high" | "medium" | "low" | "info";
 
+export type BuiltinRule =
+  | "unstable-prop"
+  | "unstable-callback"
+  | "parent-driven-render"
+  | "frequent-renders"
+  | "slow-render";
+
 export interface Issue {
   id: string;
-  rule:
-    | "unstable-prop"
-    | "unstable-callback"
-    | "parent-driven-render"
-    | "frequent-renders"
-    | "slow-render";
+  /** A built-in rule name, or the id of a custom rule. */
+  rule: BuiltinRule | (string & {});
   severity: Severity;
   confidence: Confidence;
   component: string;
@@ -43,7 +47,7 @@ export const DEFAULT_THRESHOLDS: IssueThresholds = {
  * documenting it here is a compile error. The README rules table is generated from this.
  */
 export const ISSUE_RULES: Record<
-  Issue["rule"],
+  BuiltinRule,
   { severity: string; confidence: Confidence; firesWhen: (t: IssueThresholds) => string }
 > = {
   "unstable-prop": {
@@ -99,6 +103,7 @@ const DOC = {
 export function detectIssues(
   summaries: readonly ComponentSummary[],
   t: IssueThresholds = DEFAULT_THRESHOLDS,
+  custom?: { rules: readonly CustomRule[]; onError?: (message: string) => void },
 ): Issue[] {
   const out: Issue[] = [];
   const compilerNote = (s: ComponentSummary) =>
@@ -237,6 +242,8 @@ export function detectIssues(
       });
     }
   }
+  if (custom?.rules.length)
+    out.push(...runCustomRules(summaries, custom.rules, custom.onError));
   const rank: Record<Severity, number> = {
     critical: 0,
     high: 1,

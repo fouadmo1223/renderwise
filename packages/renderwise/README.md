@@ -203,6 +203,7 @@ A baseline and a current report only compare well when the scenario is the same 
 | `privacy` | `"shape" \| "values"` | `"shape"` | shape records only types (safe). values also records short previews, so the panel can show before → after. Sensitive prop names (password, token, secret, …) are always masked. |
 | `maxEvents` | `number` | `5000` | How many renders to keep. The oldest are dropped first. |
 | `editor` | `{ name?: EditorId; root?: string; endpoint?: string; server?: "vite" \| "next" }` | `none` | Makes the “Used at file:line” links open your editor. name: vscode (default), vscode-insiders, cursor, windsurf or webstorm. root: the absolute folder your dev server serves. server: vite or next, to ask that dev server to open the file instead of using a vscode:// URL. endpoint: your own dev-server URL that opens a file (advanced). The renderwise/vite plugin and the withRenderWise wrapper from renderwise/next set these for you. |
+| `rules` | `CustomRule[]` | `none` | Your own issue rules, checked next to the built-in ones. Build each with defineRule({ id, check }). A finding must say how to fix it and when NOT to. A broken rule is skipped with a warning. |
 | `force` | `boolean` | `false` | Runs RenderWise even in a production build. For public demos only: production React has no render timings or source info, and your visitors would pay the cost. Never use it in a real app. |
 | `onWarning` | `(message: string) => void` | `console.warn` | Receives non-fatal problems (hook not found, unexpected React internals). |
 <!-- AUTO:options:end -->
@@ -233,6 +234,39 @@ Memoization is never recommended blindly: every fix says when **not** to apply i
 | `slow-render` | medium / high | confirmed | its slowest render took 16 ms or more (high at 48 ms+) |
 <!-- AUTO:rules:end -->
 
+### Write your own rules
+
+Add checks for your own team's habits. A rule looks at the numbers recorded for each component and returns a finding or nothing:
+
+```ts
+import { defineRule, startRenderWise } from "renderwise";
+
+const noChattyForms = defineRule({
+  id: "chatty-form",
+  check: (s) =>
+    s.name.endsWith("Form") && s.updates >= 30
+      ? {
+          title: `${s.name} updated ${s.updates} times`,
+          what: `${s.name} re-rendered ${s.updates} times in this recording.`,
+          fix: "Keep input state in the field component, or use an uncontrolled input.",
+          whenNotToFix: "Skip it if the form shows live validation on purpose.",
+          evidence: [`${s.updates} updates`],
+        }
+      : null,
+});
+
+startRenderWise({ rules: [noChattyForms] });
+```
+
+Your findings show up in the panel's Issues tab, in exported reports, in the HTML report and in `renderwise compare`, next to the built-in ones.
+
+- `check(summary)` runs for every tracked component. It gets names, counts, times and prop kinds, never prop values. Do not change what it is given.
+- Return one finding, a list of findings (give each a `key` so their ids differ), or `null`.
+- `title`, `what`, `fix` and `whenNotToFix` are required. RenderWise never shows a fix without saying when not to apply it. A finding without all four is skipped with a warning.
+- Optional: `why`, `impact`, `verify`, `severity` (default `medium`), `confidence` (default `probable`: use `confirmed` only for what the data proves), `evidence` and `docs`.
+- `id` is lower-case letters, digits and dashes, and cannot reuse a built-in rule name.
+- A rule that throws is skipped with a warning (once), so a bug in your rule never breaks the panel.
+
 ## Privacy
 
 Default mode `shape` records only types (for example "object"), never values. Mode `values` records short previews so the panel can show before → after. Props named like `password`, `token`, `secret`, `authorization`, `cookie`, `api key`, `session` or `credential` are always masked. Everything runs in the browser; nothing is sent anywhere.
@@ -242,7 +276,7 @@ Default mode `shape` records only types (for example "object"), never values. Mo
 <!-- AUTO:packages:start -->
 | Package | Version | What it is |
 | --- | --- | --- |
-| `renderwise` | 1.7.0 | Find out why your React components re-render, where, what it costs and how to fix it. Dev-only panel with plain-language explanations. |
+| `renderwise` | 1.8.0 | Find out why your React components re-render, where, what it costs and how to fix it. Dev-only panel with plain-language explanations. |
 | `@renderwise/core` | 0.0.0 | Framework-independent event schema, redaction and store for RenderWise |
 | `@renderwise/react` | 0.0.0 | React fiber adapter for RenderWise (dev only). The only package that touches React internals. |
 | `@renderwise/panel` | 0.0.0 | Floating developer panel for RenderWise (vanilla DOM in a Shadow root, so it is never tracked itself) |
@@ -281,7 +315,6 @@ Releasing: bump `version` in `packages/renderwise/package.json`, run `pnpm readm
 ## Roadmap
 
 - Checking App Router and Pages Router in a real browser
-- A way to write your own issue rules
 - Hook and static analysis
 
 ## Links

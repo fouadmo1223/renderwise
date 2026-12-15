@@ -353,6 +353,44 @@ describe("panel", () => {
     expect(blobText.startsWith("<!doctype html>")).toBe(true);
     expect(blobText).toContain("Card");
   });
+  it("shows issues from custom rules, and warns once about a broken one", async () => {
+    const warnings: string[] = [];
+    const store = new EventStore();
+    const sr = mount(store, {
+      rules: [
+        {
+          id: "no-updates-please",
+          check: (s) =>
+            s.updates >= 2
+              ? {
+                  title: `${s.name} updated too often`,
+                  what: "w",
+                  fix: "Do less.",
+                  whenNotToFix: "If it is meant to.",
+                }
+              : null,
+        },
+        {
+          id: "broken",
+          check: () => {
+            throw new Error("bad rule");
+          },
+        },
+      ],
+      onWarning: (m) => warnings.push(m),
+    });
+    store.add([ev("Card", "mount"), ev("Card"), ev("Card")]);
+    await tick();
+    click(sr.querySelector("[data-act=open]"));
+    click(sr.querySelector("[data-tab=issues]"));
+    expect(sr.querySelector(".body")?.textContent).toContain("Card updated too often");
+    click(sr.querySelector("[data-issue]")); // open the card to read the fix
+    const body = sr.querySelector(".body")?.textContent ?? "";
+    expect(body).toContain("Do less.");
+    expect(body).toContain("If it is meant to.");
+    await tick();
+    expect(warnings.filter((m) => m.includes('rule "broken"'))).toHaveLength(1);
+  });
   it("builds the open URL for Vite and for Next.js", () => {
     expect(openUrl("/__open-in-editor", "/p/src/App.tsx:12:5")).toBe(
       "/__open-in-editor?file=" + encodeURIComponent("/p/src/App.tsx:12:5"),

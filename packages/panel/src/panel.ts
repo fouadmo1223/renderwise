@@ -7,6 +7,7 @@ import {
   isReport,
   wastedRenders,
   detectIssues,
+  type CustomRule,
   type Comparison,
   type Report,
   summarize,
@@ -35,6 +36,10 @@ export interface PanelOptions {
     /** How the endpoint wants the file: Vite's `file=path:line:col` or Next.js' `file`, `line1`, `column1`. */
     endpointStyle?: "vite" | "next";
   };
+  /** Your own issue rules, checked next to the built-in ones. */
+  rules?: CustomRule[];
+  /** Where problems with a custom rule are reported (once each). Default: console.warn. */
+  onWarning?: (message: string) => void;
   controls: { pause(): void; resume(): void; clear(): void; isPaused(): boolean };
 }
 export interface PanelHandle {
@@ -315,6 +320,7 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
   let issues: Issue[] = [];
   let total = 0;
 
+  const warned = new Set<string>();
   const recompute = () => {
     events = store.snapshot() as RenderEvent[];
     srcByName.clear();
@@ -322,7 +328,14 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
       if (e.source && !srcByName.has(e.component.name))
         srcByName.set(e.component.name, e.source);
     summaries = summarize(events);
-    issues = detectIssues(summaries);
+    issues = detectIssues(summaries, undefined, {
+      rules: opts.rules ?? [],
+      onError: (m) => {
+        if (warned.has(m)) return;
+        warned.add(m);
+        (opts.onWarning ?? ((x: string) => console.warn(`[RenderWise] ${x}`)))(m);
+      },
+    });
     total = events.filter((e) => e.phase !== "unmount").length;
   };
   const MIN_GAP = 200; // ms between live refreshes: readable numbers, no strobing

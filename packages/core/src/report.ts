@@ -26,7 +26,7 @@ export interface ReportComponent {
 }
 export interface ReportIssue {
   id: string;
-  rule: Issue["rule"];
+  rule: Issue["rule"]; // a built-in rule name, or the id of a custom rule
   severity: Issue["severity"];
   confidence: Issue["confidence"];
   component: string;

@@ -3,7 +3,9 @@ import {
   buildReport,
   buildTimeline,
   detectIssues,
+  ruleProblem,
   summarize,
+  type CustomRule,
   type EditorId,
   type PrivacyMode,
   type Report,
@@ -18,6 +20,8 @@ export interface RenderWiseOptions {
   hotkey?: string;
   privacy?: PrivacyMode;
   maxEvents?: number;
+  /** Your own issue rules (see defineRule). */
+  rules?: CustomRule[];
   /** Makes "Used at file:line" links open your editor. `root` = absolute folder the dev server serves. */
   editor?: {
     name?: EditorId;
@@ -71,6 +75,12 @@ export const OPTION_DOCS: Record<
     default: "none",
     description:
       "Makes the “Used at file:line” links open your editor. name: vscode (default), vscode-insiders, cursor, windsurf or webstorm. root: the absolute folder your dev server serves. server: vite or next, to ask that dev server to open the file instead of using a vscode:// URL. endpoint: your own dev-server URL that opens a file (advanced). The renderwise/vite plugin and the withRenderWise wrapper from renderwise/next set these for you.",
+  },
+  rules: {
+    type: "CustomRule[]",
+    default: "none",
+    description:
+      "Your own issue rules, checked next to the built-in ones. Build each with defineRule({ id, check }). A finding must say how to fix it and when NOT to. A broken rule is skipped with a warning.",
   },
   force: {
     type: "boolean",
@@ -157,6 +167,11 @@ export function startRenderWise(opts: RenderWiseOptions = {}): RenderWiseInstanc
   if (opts.enabled === false || typeof document === "undefined") return null;
   const warn = opts.onWarning ?? ((m: string) => console.warn(`[RenderWise] ${m}`));
   const store = new EventStore({ maxEvents: opts.maxEvents ?? 5000 });
+  const rules = (opts.rules ?? []).filter((r) => {
+    const problem = ruleProblem(r);
+    if (problem) warn(problem);
+    return !problem;
+  });
   const source = new FiberHookSource({
     onBatch: (b) => store.add(b),
     privacy: opts.privacy ?? "shape",
@@ -185,16 +200,22 @@ export function startRenderWise(opts: RenderWiseOptions = {}): RenderWiseInstanc
     theme: opts.theme,
     hotkey: opts.hotkey,
     editor: resolveEditor(opts.editor),
+    rules,
+    onWarning: warn,
     controls,
   });
   const api: RenderWisePageApi = {
     report: (label) => {
       const events = store.snapshot();
       const summaries = summarize(events);
-      return buildReport(summaries, detectIssues(summaries), {
-        label,
-        timeline: buildTimeline(events),
-      });
+      return buildReport(
+        summaries,
+        detectIssues(summaries, undefined, { rules, onError: warn }),
+        {
+          label,
+          timeline: buildTimeline(events),
+        },
+      );
     },
     clear: () => store.clear(),
   };

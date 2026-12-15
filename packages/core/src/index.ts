@@ -10,6 +10,7 @@ export {
   DEFAULT_THRESHOLDS,
   ISSUE_RULES,
   type Issue,
+  type BuiltinRule,
   type IssueThresholds,
   type Severity,
 } from "./issues";
@@ -28,3 +29,10 @@ export {
 } from "./report";
 export { buildTimeline, bucketOf, type Timeline } from "./timeline";
 export { renderHtmlReport } from "./html";
+export {
+  defineRule,
+  runCustomRules,
+  ruleProblem,
+  type CustomRule,
+  type CustomFinding,
+} from "./custom-rules";
