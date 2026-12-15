@@ -27,8 +27,8 @@ Every component also shows **Used at file:line**, a link that opens your editor 
 
 **Live demos** (no install):
 
-- React + Vite: https://renderwise-demo-react.vercel.app
-- Next.js App Router: https://renderwise-demo-next.vercel.app
+- **React + Vite**: https://renderwise-demo-react.vercel.app. A product grid, a slow chart and a props playground where you edit a card's props and watch why it re-rendered.
+- **Next.js App Router**: https://renderwise-demo-next.vercel.app. A small store with different problems: a context provider that re-renders every consumer, a search list with an unstable callback, a cart badge re-rendered by its parent, and a note on why Server Components never show up.
 
 The hosted demos force RenderWise on (the `force` option) so you can try it. Hosted builds have no editor links.
 
@@ -39,7 +39,7 @@ pnpm install
 pnpm dev            # demo at http://localhost:5173
 ```
 
-In the demo, bump the counter a few times and read the red notes on the page and the **Issues** tab. Tick **Apply fixes**, press **Clear** in the panel, bump again and compare. The **Playground** at the bottom lets you change a card's props and watch why it re-rendered.
+In the React demo, bump the counter a few times and read the red notes on the page and the **Issues** tab. Tick **Apply fixes**, press **Clear** in the panel, bump again and compare. The **Playground** at the bottom lets you change a card's props and watch why it re-rendered.
 
 ## Use it in your app
 
@@ -152,7 +152,7 @@ Default mode `shape` records only types (for example "object"), never values. Mo
 <!-- AUTO:packages:start -->
 | Package | Version | What it is |
 | --- | --- | --- |
-| `renderwise` | 1.0.1 | Find out why your React components re-render, where, what it costs and how to fix it. Dev-only panel with plain-language explanations. |
+| `renderwise` | 1.0.2 | Find out why your React components re-render, where, what it costs and how to fix it. Dev-only panel with plain-language explanations. |
 | `@renderwise/core` | 0.0.0 | Framework-independent event schema, redaction and store for RenderWise |
 | `@renderwise/react` | 0.0.0 | React fiber adapter for RenderWise (dev only). The only package that touches React internals. |
 | `@renderwise/panel` | 0.0.0 | Floating developer panel for RenderWise (vanilla DOM in a Shadow root, so it is never tracked itself) |

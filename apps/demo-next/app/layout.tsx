@@ -1,4 +1,5 @@
 import "./demo.css";
+import "./store.css";
 
 export const metadata = {
   title: "RenderWise + Next.js demo",

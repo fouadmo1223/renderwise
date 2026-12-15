@@ -1,0 +1,51 @@
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.swatch i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+}
+.search {
+  margin-top: 12px;
+  max-width: 380px;
+}
+.rows {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.row .name {
+  flex: 1;
+}
+.row .price {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.row button {
+  padding: 4px 12px;
+}
+.empty {
+  color: var(--muted);
+  padding: 12px 0;
+}
