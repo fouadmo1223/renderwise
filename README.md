@@ -150,7 +150,7 @@ Default mode `shape` records only types (for example "object"), never values. Mo
 <!-- AUTO:packages:start -->
 | Package | Version | What it is |
 | --- | --- | --- |
-| `renderwise` | 0.0.3 | Find out why your React components re-render, where, what it costs and how to fix it. Dev-only panel with plain-language explanations. |
+| `renderwise` | 1.0.0 | Find out why your React components re-render, where, what it costs and how to fix it. Dev-only panel with plain-language explanations. |
 | `@renderwise/core` | 0.0.0 | Framework-independent event schema, redaction and store for RenderWise |
 | `@renderwise/react` | 0.0.0 | React fiber adapter for RenderWise (dev only). The only package that touches React internals. |
 | `@renderwise/panel` | 0.0.0 | Floating developer panel for RenderWise (vanilla DOM in a Shadow root, so it is never tracked itself) |
