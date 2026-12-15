@@ -11,6 +11,8 @@ export interface CommitListener {
 interface RenderWiseHookState {
   listeners: Set<CommitListener>;
   chained: boolean;
+  /** Renderers (react-dom) by id. Kept here because some hooks (React Refresh's) forget them. */
+  renderers: Map<number, unknown>;
 }
 
 type AnyHook = Record<string, unknown> & {
@@ -55,7 +57,11 @@ export function installHook(opts: { force?: boolean } = {}): RenderWiseHookState
   const existing = g[GLOBAL_KEY] as AnyHook | undefined;
   if (existing?.__renderwise) return existing.__renderwise;
 
-  const state: RenderWiseHookState = { listeners: new Set(), chained: false };
+  const state: RenderWiseHookState = {
+    listeners: new Set(),
+    chained: false,
+    renderers: new Map(),
+  };
 
   const emitCommit = (rendererId: number, root: unknown) => {
     for (const l of [...state.listeners]) {
@@ -90,12 +96,23 @@ export function installHook(opts: { force?: boolean } = {}): RenderWiseHookState
       emitUnmount(args[0] as number, args[1]);
       return origUnmount?.apply(this, args);
     };
+    // React Refresh (Vite, Next) installs a stub whose inject() drops the renderer. Remember it here:
+    // it is what lets the Tree tab change state and props.
+    const origInject = existing.inject as ((...a: unknown[]) => unknown) | undefined;
+    existing.inject = function (this: unknown, ...args: unknown[]) {
+      const id = origInject?.apply(this, args);
+      if (typeof id === "number") state.renderers.set(id, args[0]);
+      return id;
+    };
+    // react-dom may already have registered before RenderWise loaded: keep what the hook knows.
+    const known = existing.renderers as Map<number, unknown> | undefined;
+    if (known instanceof Map) for (const [k, v] of known) state.renderers.set(k, v);
     state.chained = true;
     existing.__renderwise = state;
     return state;
   }
 
-  const renderers = new Map<number, unknown>();
+  const renderers = state.renderers;
   let nextId = 1;
   const hook: AnyHook = {
     supportsFiber: true,
@@ -123,4 +140,9 @@ export function installHook(opts: { force?: boolean } = {}): RenderWiseHookState
     writable: true,
   });
   return state;
+}
+
+/** The renderer object React registered (react-dom). Works with RenderWise's own hook and with React DevTools'. */
+export function getRenderer(rendererId: number): unknown {
+  return getHookState()?.renderers.get(rendererId);
 }

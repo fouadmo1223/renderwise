@@ -10,12 +10,13 @@ The React DevTools Profiler tells you _that_ something rendered. RenderWise tell
 
 ## What you get
 
-A small floating panel in your app (press **Alt+Shift+R**) with four tabs:
+A small floating panel in your app (press **Alt+Shift+R**) with five tabs:
 
 - **Overview**: a plain verdict ("4 problems found"), tiles for total and wasted renders, time spent, slowest render, and the components that render the most.
 - **Components**: every component with renders, **wasted** renders, its main reason, average and total ms. Click one to see stats, a render timeline, why it re-rendered, which props changed, and **every single render** (tap one to see exactly why it happened and, with `privacy: "values"`, the before → after values).
 - **Issues**: each problem explained as _what happened, why, what it costs, how to fix it, when NOT to fix it, how to check it worked_.
 - **Timeline**: renders over time as bars. The busiest moment is marked in red; tap any bar to see which components rendered then. Under the bars, pick one **commit** (one React update) and see a **flame view**: the components that rendered together, nested like your tree, with a wider block for more time. Red blocks spent 4 ms or more on their own; green blocks rendered for the first time. Only components that rendered appear, because React skipped the rest.
+- **Tree**: your whole live component tree, including components that did **not** re-render (a dot marks the ones that rendered in the latest update). Pick one to see its props and its state and hooks. With `privacy: "values"` you can also **change** a string, number or boolean prop, state or class state right there and watch the page update (development builds only). Objects, arrays and functions are shown by type, not edited.
 
 - **Before / after**: save a baseline, make your fix, repeat the same actions, and the Overview tells you what got better or worse and which issues were fixed.
 - **Export**: one click downloads a JSON report (counts, causes, issues and how to fix each one: no prop values, no file paths) you can share or attach to a pull request. The **HTML** button next to it downloads the same report as one standalone page (no scripts, nothing external) that anyone can open in a browser.
@@ -204,7 +205,7 @@ A baseline and a current report only compare well when the scenario is the same 
 | `position` | `"bottom-right" \| "bottom-left" \| "top-right" \| "top-left"` | `"bottom-right"` | Where the pill starts. Drag the closed pill to the left or right edge; the spot is remembered. |
 | `theme` | `"dark" \| "light"` | `"dark"` | Panel colors. |
 | `hotkey` | `string` | `"Alt+Shift+R"` | Opens and closes the panel. |
-| `privacy` | `"shape" \| "values"` | `"shape"` | shape records only types (safe). values also records short previews, so the panel can show before → after. Sensitive prop names (password, token, secret, …) are always masked. |
+| `privacy` | `"shape" \| "values"` | `"shape"` | shape records only types (safe). values also records short previews, so the panel can show before → after, and the Tree tab can show and change plain values. Sensitive prop names (password, token, secret, …) are always masked. |
 | `maxEvents` | `number` | `5000` | How many renders to keep. The oldest are dropped first. |
 | `editor` | `{ name?: EditorId; root?: string; endpoint?: string; server?: "vite" \| "next" }` | `none` | Makes the “Used at file:line” links open your editor. name: vscode (default), vscode-insiders, cursor, windsurf, zed or webstorm. The panel also has an “Open with” menu next to each Used-at link, so you can pick the editor yourself (remembered in the browser). root: the absolute folder your dev server serves. server: vite or next, to ask that dev server to open the file instead of using a vscode:// URL. endpoint: your own dev-server URL that opens a file (advanced). The renderwise/vite plugin and the withRenderWise wrapper from renderwise/next set these for you. |
 | `rules` | `CustomRule[]` | `none` | Your own issue rules, checked next to the built-in ones. Build each with defineRule({ id, check }). A finding must say how to fix it and when NOT to. A broken rule is skipped with a warning. |
@@ -280,7 +281,7 @@ Default mode `shape` records only types (for example "object"), never values. Mo
 <!-- AUTO:packages:start -->
 | Package | Version | What it is |
 | --- | --- | --- |
-| `renderwise` | 1.10.0 | Find out why your React components re-render, where, what it costs and how to fix it. Dev-only panel with plain-language explanations. |
+| `renderwise` | 1.11.0 | Find out why your React components re-render, where, what it costs and how to fix it. Dev-only panel with plain-language explanations. |
 | `@renderwise/core` | 0.0.0 | Framework-independent event schema, redaction and store for RenderWise |
 | `@renderwise/react` | 0.0.0 | React fiber adapter for RenderWise (dev only). The only package that touches React internals. |
 | `@renderwise/panel` | 0.0.0 | Floating developer panel for RenderWise (vanilla DOM in a Shadow root, so it is never tracked itself) |
@@ -307,6 +308,7 @@ Releasing: bump `version` in `packages/renderwise/package.json`, run `pnpm readm
 - Only committed renders are seen, not renders React discarded.
 - Component names come from `displayName` or the function name. Bundlers can rename `const X = memo(function X() {})` to `X2`; declare the function separately instead.
 - Hook state changes are reported by hook index, because React does not expose hook names at runtime.
+- The **Tree** tab lists your own components, not DOM elements. Hooks are listed by position (React does not expose names); only `useState` and `useReducer` hooks are certain, refs, memos and effects are recognised by their shape and marked "probably". Values are shown and editable only with `privacy: "values"`, and only in development builds (production React cannot change values). The edit works through React Refresh's hook too (Vite, Next.js), checked in a real Chromium page on Vite 8 and React 19.
 - **Used at** shows where a component is written in JSX (the call site), not where its function is defined, and only the first place it was used. React 18 needs the JSX source transform (Vite's React plugin adds it in dev).
 - The `webstorm://` and `zed://` link formats are not verified yet (the VS Code family is).
 - Tested in jsdom only so far. Real-browser behavior is not verified. Next.js needs version 15.3 or newer (for `instrumentation-client.ts`) on both routers.

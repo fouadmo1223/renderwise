@@ -355,6 +355,111 @@ describe("panel", () => {
     click(chips[1]!); // the small commit holds just Row
     expect(sr.querySelectorAll(".fb").length).toBe(1);
   });
+  it("Tree tab: lists the live tree, shows props and state, and applies an edit", async () => {
+    const store = new EventStore();
+    const calls: any[] = [];
+    const inspector = {
+      tree: () => ({
+        truncated: false,
+        roots: [
+          {
+            id: "a",
+            name: "App",
+            isMemo: false,
+            children: [{ id: "b", name: "Quiet", isMemo: true, children: [] }],
+          },
+        ],
+      }),
+      inspect: (id: string) =>
+        id === "a"
+          ? {
+              id,
+              name: "App",
+              isMemo: false,
+              isClass: false,
+              props: [
+                {
+                  name: "title",
+                  value: { kind: "primitive", type: "string", preview: '"hi"' },
+                  editable: "string",
+                  text: "hi",
+                },
+                {
+                  name: "password",
+                  value: { kind: "primitive", type: "string", masked: true },
+                },
+              ],
+              hooks: [
+                {
+                  index: 0,
+                  kind: "state",
+                  confidence: "confirmed",
+                  value: { kind: "primitive", type: "number", preview: "3" },
+                  editable: "number",
+                  text: "3",
+                },
+                { index: 1, kind: "ref", confidence: "probable" },
+              ],
+              classState: [],
+              contexts: 0,
+              canEdit: true,
+              valuesVisible: true,
+            }
+          : null,
+      edit: (id: string, target: unknown, value: unknown) => {
+        calls.push([id, target, value]);
+        return null;
+      },
+    };
+    const sr = mount(store, { inspector } as any);
+    store.add([
+      {
+        ...ev("App", "mount"),
+        component: {
+          id: "a",
+          name: "App",
+          parentId: null,
+          isMemo: false,
+          compilerOptimized: null,
+        },
+      },
+    ]);
+    await tick();
+    click(sr.querySelector("[data-act=open]"));
+    click(sr.querySelector("[data-tab=tree]"));
+    const body = () => sr.querySelector(".body")!;
+    expect(body().textContent).toContain("App");
+    expect(body().textContent).toContain("Quiet"); // never re-rendered, still listed
+    expect(body().querySelectorAll(".tdot").length).toBe(1); // only App rendered
+    click(sr.querySelector('[data-tnode="a"]'));
+    expect(body().textContent).toContain("title");
+    expect(body().textContent).toContain("hidden (sensitive name)");
+    expect(body().textContent).toContain("probably"); // the ref hook is a guess, and says so
+    const num = sr.querySelector('input[data-edit="hook|0"]') as HTMLInputElement;
+    num.value = "9";
+    num.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
+    expect(calls[0]).toEqual(["a", { type: "hook", index: 0 }, 9]);
+    const str = sr.querySelector('input[data-edit="prop|title"]') as HTMLInputElement;
+    str.value = "yo";
+    str.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
+    expect(calls[1]).toEqual(["a", { type: "prop", name: "title" }, "yo"]);
+    const bad = sr.querySelector('input[data-edit="hook|0"]') as HTMLInputElement;
+    bad.value = "abc";
+    bad.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
+    expect(calls.length).toBe(2); // not a number: nothing sent
+    expect(body().textContent).toContain("not a number");
+    click(sr.querySelector('[data-tcol="a"]')); // collapse App
+    expect(body().textContent).not.toContain("Quiet");
+  });
+  it("Tree tab says so when there is no inspector", async () => {
+    const store = new EventStore();
+    const sr = mount(store);
+    store.add([ev("X", "mount")]);
+    await tick();
+    click(sr.querySelector("[data-act=open]"));
+    click(sr.querySelector("[data-tab=tree]"));
+    expect(sr.querySelector(".body")?.textContent).toContain("not available");
+  });
   it("downloads a standalone HTML report from the HTML button", async () => {
     const store = new EventStore();
     const sr = mount(store);

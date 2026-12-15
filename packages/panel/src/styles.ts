@@ -129,6 +129,18 @@ code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-siz
 .fb[data-gocomp] { cursor:pointer } .fb[data-gocomp]:hover { background:var(--accent) }
 .fb.mount { background:color-mix(in srgb, var(--good, #3ecf8e) 40%, transparent) }
 .fb.slow { background:color-mix(in srgb, var(--bad) 60%, transparent) }
+.tree { background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:4px 0; max-height:260px; overflow:auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent }
+.tree::-webkit-scrollbar { width:8px; height:8px } .tree::-webkit-scrollbar-thumb { background:var(--line); border-radius:8px } .tree::-webkit-scrollbar-track { background:transparent }
+.trow { display:flex; align-items:center; gap:4px; padding:2px 6px; cursor:pointer; font-size:12.5px; line-height:1.7 }
+.trow:hover { background:color-mix(in srgb, var(--accent) 12%, transparent) } .trow[aria-selected=true] { background:color-mix(in srgb, var(--accent) 24%, transparent) }
+.tcol { width:16px; padding:0; border:none; background:transparent; color:var(--muted); font-size:11px; line-height:1; flex:none }
+.tname { font-family: ui-monospace, "Cascadia Code", Consolas, monospace }
+.tdot { width:6px; height:6px; border-radius:50%; background:var(--hi); flex:none }
+.vrow { display:flex; align-items:center; gap:10px; padding:4px 0; border-bottom:1px solid var(--line); font-size:12.5px }
+.vname { flex:0 0 38%; color:var(--muted); font-family: ui-monospace, "Cascadia Code", Consolas, monospace; overflow:hidden; text-overflow:ellipsis }
+.vval { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.edit { flex:0 0 38%; min-width:0; box-sizing:border-box; padding:3px 8px; font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:7px }
+.edit:focus { outline:none; border-color:var(--accent) }
 .tl-axis { display:flex; justify-content:space-between; margin:4px 2px 0 }
 a.src { cursor:pointer; font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size:12px; text-decoration:none; border-bottom:1px dashed var(--accent) } a.src:hover { background: color-mix(in srgb, var(--accent) 16%, transparent) }
 .mini { padding:0 8px; font-size:11px; line-height:1.7 }

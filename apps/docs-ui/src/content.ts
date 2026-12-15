@@ -101,6 +101,10 @@ export const PANEL_TABS: { name: string; text: string }[] = [
     name: "Timeline",
     text: "Renders over time as bars. Click a bar to see which components rendered in that moment, then pick one commit to see a flame view of what rendered together.",
   },
+  {
+    name: "Tree",
+    text: 'Your whole live component tree, including components that did not re-render. Pick one to see props, state and hooks. With privacy: "values" you can change plain values and watch the page update (development only).',
+  },
 ];
 
 /**

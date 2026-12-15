@@ -63,7 +63,7 @@ export const OPTION_DOCS: Record<
     type: '"shape" | "values"',
     default: '"shape"',
     description:
-      "shape records only types (safe). values also records short previews, so the panel can show before → after. Sensitive prop names (password, token, secret, …) are always masked.",
+      "shape records only types (safe). values also records short previews, so the panel can show before → after, and the Tree tab can show and change plain values. Sensitive prop names (password, token, secret, …) are always masked.",
   },
   maxEvents: {
     type: "number",
@@ -199,6 +199,7 @@ export function startRenderWise(opts: RenderWiseOptions = {}): RenderWiseInstanc
     position: opts.position,
     theme: opts.theme,
     hotkey: opts.hotkey,
+    inspector: source.inspector(),
     editor: resolveEditor(opts.editor),
     rules,
     onWarning: warn,

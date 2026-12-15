@@ -238,5 +238,164 @@ export function runSuite(label: string, load: () => Promise<Libs>) {
       expect(byName(t.events, "P")).toHaveLength(1);
       t.src.dispose();
     });
+
+    describe("inspector", () => {
+      const names = (nodes: { name: string; children: any[] }[]): string[] =>
+        nodes.flatMap((n) => [n.name, ...names(n.children)]);
+
+      it("lists the whole tree, including components that did not re-render", () => {
+        const { React: R } = L;
+        let bump!: () => void;
+        const QuietBox = R.memo(function Quiet() {
+          return R.createElement("i");
+        });
+        function Page() {
+          const [, s] = R.useState(0);
+          bump = () => s((x: number) => x + 1);
+          return R.createElement("div", null, R.createElement(QuietBox));
+        }
+        const t = setup();
+        t.render(R.createElement(Page));
+        const before = t.events.length;
+        L.act(() => bump());
+        const rendered = t.events.slice(before).map((e) => e.component.name);
+        expect(rendered).toContain("Page");
+        expect(rendered).not.toContain("Quiet"); // React skipped it...
+        const tree = t.src.inspector().tree();
+        expect(names(tree.roots)).toEqual(expect.arrayContaining(["Page", "Quiet"])); // ...but the tree has it
+        const page = tree.roots.find((n) => n.name === "Page")!;
+        expect(page.children[0]!.isMemo).toBe(true);
+        t.src.dispose();
+      });
+
+      it("uses the same ids as the render events", () => {
+        const { React: R } = L;
+        function Solo() {
+          return R.createElement("i");
+        }
+        const t = setup();
+        t.render(R.createElement(Solo));
+        const evId = byName(t.events, "Solo")[0]!.component.id;
+        expect(names(t.src.inspector().tree().roots)).toContain("Solo");
+        expect(
+          t.src
+            .inspector()
+            .tree()
+            .roots.find((n) => n.name === "Solo")!.id,
+        ).toBe(evId);
+        t.src.dispose();
+      });
+
+      it("shows props and state as types only by default, values with privacy: values", () => {
+        const { React: R } = L;
+        function Card(props: { label: string; password: string }) {
+          const [n] = R.useState(7);
+          return R.createElement("p", null, props.label + n);
+        }
+        const shape = setup("shape");
+        shape.render(R.createElement(Card, { label: "hi", password: "p4ss" }));
+        const id1 = shape.src.inspector().tree().roots[0]!.id;
+        const d1 = shape.src.inspector().inspect(id1)!;
+        expect(d1.props.find((p) => p.name === "label")!.value.preview).toBeUndefined();
+        expect(d1.props.every((p) => !p.editable)).toBe(true);
+        shape.src.dispose();
+
+        const vals = setup("values");
+        vals.render(R.createElement(Card, { label: "hi", password: "p4ss" }));
+        const id2 = vals.src.inspector().tree().roots[0]!.id;
+        const d2 = vals.src.inspector().inspect(id2)!;
+        expect(d2.props.find((p) => p.name === "label")).toMatchObject({
+          editable: "string",
+          text: "hi",
+        });
+        const pw = d2.props.find((p) => p.name === "password")!;
+        expect(pw.value.masked).toBe(true);
+        expect(pw.editable).toBeUndefined();
+        expect(d2.hooks[0]).toMatchObject({
+          kind: "state",
+          confidence: "confirmed",
+          text: "7",
+          editable: "number",
+        });
+        vals.src.dispose();
+      });
+
+      it("changes a state value in a development build, and the page updates", () => {
+        const { React: R } = L;
+        function Counter() {
+          const [, other] = R.useState("x");
+          const [n] = R.useState(1);
+          void other;
+          return R.createElement("p", null, `n=${n}`);
+        }
+        const t = setup("values");
+        t.render(R.createElement(Counter));
+        const insp = t.src.inspector();
+        const id = insp.tree().roots[0]!.id;
+        expect(insp.inspect(id)!.canEdit).toBe(true);
+        L.act(() => {
+          expect(insp.edit(id, { type: "hook", index: 1 }, 42)).toBeNull();
+        });
+        expect(t.el.textContent).toBe("n=42");
+        t.src.dispose();
+      });
+
+      it("changes a prop the parent gave, until the parent renders again", () => {
+        const { React: R } = L;
+        function Label(props: { text: string }) {
+          return R.createElement("p", null, props.text);
+        }
+        const t = setup("values");
+        t.render(R.createElement(Label, { text: "old" }));
+        const insp = t.src.inspector();
+        const id = insp.tree().roots[0]!.id;
+        L.act(() => {
+          expect(insp.edit(id, { type: "prop", name: "text" }, "new")).toBeNull();
+        });
+        expect(t.el.textContent).toBe("new");
+        t.src.dispose();
+      });
+
+      it("changes class state with setState", () => {
+        const { React: R } = L;
+        class Box extends R.Component {
+          state = { open: false };
+          render() {
+            return R.createElement("p", null, String((this as any).state.open));
+          }
+        }
+        const t = setup("values");
+        t.render(R.createElement(Box));
+        const insp = t.src.inspector();
+        const id = insp.tree().roots[0]!.id;
+        const d = insp.inspect(id)!;
+        expect(d.isClass).toBe(true);
+        expect(d.classState[0]).toMatchObject({
+          name: "open",
+          editable: "boolean",
+          text: "false",
+        });
+        L.act(() => {
+          expect(insp.edit(id, { type: "classState", name: "open" }, true)).toBeNull();
+        });
+        expect(t.el.textContent).toBe("true");
+        t.src.dispose();
+      });
+
+      it("says so when the component is gone", () => {
+        const { React: R } = L;
+        function Gone() {
+          return R.createElement("i");
+        }
+        const t = setup("values");
+        t.render(R.createElement(Gone));
+        const insp = t.src.inspector();
+        const id = insp.tree().roots[0]!.id;
+        t.render(R.createElement("span"));
+        expect(insp.inspect(id)).toBeNull();
+        expect(insp.edit(id, { type: "prop", name: "x" }, 1)).toMatch(/not on the page/);
+        t.src.dispose();
+      });
+    });
   });
 }

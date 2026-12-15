@@ -9,7 +9,9 @@ import {
   type Fiber,
   getSource,
 } from "./fiber";
-import { getHookState, installHook, type CommitListener } from "./hook";
+import { getHookState, getRenderer, installHook, type CommitListener } from "./hook";
+import { FiberInspector } from "./inspector";
+import type { Inspector } from "@renderwise/core";
 
 export interface FiberSourceOptions {
   onBatch: (events: RenderEvent[]) => void;
@@ -48,6 +50,8 @@ export class FiberHookSource implements CommitListener {
   private paused = false;
   private started = false;
   private failed = false;
+  private liveRoots = new Map<FiberRoot, number>();
+  private inspectorInstance: Inspector | null = null;
 
   constructor(private opts: FiberSourceOptions) {}
 
@@ -73,7 +77,7 @@ export class FiberHookSource implements CommitListener {
     this.started = false;
   }
 
-  private idOf(f: Fiber): string {
+  idOf(f: Fiber): string {
     const existing =
       this.ids.get(f) ?? (f.alternate ? this.ids.get(f.alternate) : undefined);
     if (existing) {
@@ -91,7 +95,24 @@ export class FiberHookSource implements CommitListener {
     return null;
   }
 
-  onCommit(_rendererId: number, rootUnknown: unknown): void {
+  /** The live component tree and (in development builds) editing of plain values. */
+  inspector(): Inspector {
+    return (this.inspectorInstance ??= new FiberInspector({
+      roots: () =>
+        [...this.liveRoots].map(([root, rendererId]) => ({ root, rendererId })),
+      idOf: (f) => this.idOf(f),
+      renderer: getRenderer,
+      privacy: () => this.opts.privacy ?? "shape",
+    }));
+  }
+
+  onCommit(rendererId: number, rootUnknown: unknown): void {
+    const tracked = rootUnknown as FiberRoot;
+    if (tracked?.current && typeof tracked.current.tag === "number") {
+      // Keep the roots even while paused, so the Tree tab always shows the live page.
+      if (tracked.current.child) this.liveRoots.set(tracked, rendererId);
+      else this.liveRoots.delete(tracked);
+    }
     if (this.paused || this.failed) return;
     const root = rootUnknown as FiberRoot;
     if (!root?.current || typeof root.current.tag !== "number") {

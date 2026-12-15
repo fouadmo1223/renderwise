@@ -43,3 +43,5 @@ export {
   type CustomRule,
   type CustomFinding,
 } from "./custom-rules";
+
+export * from "./inspect";

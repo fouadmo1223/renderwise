@@ -10,6 +10,9 @@ import {
   wastedRenders,
   detectIssues,
   type CustomRule,
+  type Inspector,
+  type EditTarget,
+  parseEdit,
   type Comparison,
   type Report,
   summarize,
@@ -30,6 +33,8 @@ export interface PanelOptions {
   position?: "bottom-right" | "bottom-left" | "top-right" | "top-left";
   theme?: "dark" | "light";
   hotkey?: string; // e.g. "Alt+Shift+R"
+  /** Reads the live component tree and edits plain values. Without it the Tree tab says it is unavailable. */
+  inspector?: Inspector;
   /** Where to open files. `root` is the absolute folder the dev server serves (needed to build editor links). */
   editor?: {
     name?: EditorId;
@@ -70,7 +75,7 @@ const SORTS: { id: Sort; label: string }[] = [
   { id: "avg", label: "Slowest average" },
   { id: "name", label: "Name (A–Z)" },
 ];
-type Tab = "overview" | "components" | "issues" | "timeline";
+type Tab = "overview" | "components" | "issues" | "timeline" | "tree";
 
 /** Plain-language names for the cause kinds RenderWise reports. */
 const CAUSES: Record<string, { label: string; tip: string }> = {
@@ -171,6 +176,9 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
   let selected: string | null = null;
   let selBucket: number | null = null;
   let selCommit: number | null = null;
+  let treeSel: string | null = null;
+  const treeCollapsed = new Set<string>();
+  let editMsg: string | null = null;
   let openIssue: string | null = null;
   let openRender: string | null = null;
   const srcByName = new Map<string, SourceLocation>();
@@ -294,6 +302,7 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
     "data-gocomp",
     "data-render",
     "data-commit",
+    "data-tnode",
   ];
   const focusSelector = (): string | null => {
     const ae = shadow.activeElement as HTMLElement | null;
@@ -827,6 +836,127 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
       <p class="muted small">Wider block = more time (its own time plus its children). Only components that rendered are shown; React skipped the rest. Tap a block to open the component.</p>`;
   }
 
+  /** The whole live tree, including components that did not re-render, with props and state of the one you pick. */
+  function treeTab(): string {
+    const insp = opts.inspector;
+    if (!insp)
+      return '<div class="empty">The component tree is not available here.</div>';
+    const lt = insp.tree();
+    if (!lt.roots.length) return '<div class="empty">No components found yet.</div>';
+    let last = -1;
+    for (const e of events) if (e.commitId > last) last = e.commitId;
+    const recent = new Set(
+      events
+        .filter((e) => e.commitId === last && e.phase !== "unmount")
+        .map((e) => e.component.id),
+    );
+    const rows: string[] = [];
+    const walk = (nodes: typeof lt.roots, depth: number) => {
+      for (const n of nodes) {
+        const kids = n.children.length > 0;
+        const closed = treeCollapsed.has(n.id);
+        rows.push(
+          `<div class="trow" style="padding-left:${6 + depth * 14}px" role="button" tabindex="0" data-tnode="${esc(n.id)}" aria-selected="${n.id === treeSel}">${kids ? `<button class="tcol" data-tcol="${esc(n.id)}" aria-label="${closed ? "Expand" : "Collapse"}" aria-expanded="${!closed}">${closed ? "▸" : "▾"}</button>` : '<span class="tcol"></span>'}<span class="tname">${esc(n.name)}</span>${n.isMemo ? '<span class="badge">memo</span>' : ""}${recent.has(n.id) ? '<i class="tdot" title="Rendered in the latest update"></i>' : ""}</div>`,
+        );
+        if (kids && !closed) walk(n.children, depth + 1);
+      }
+    };
+    walk(lt.roots, 0);
+    const detail = treeSel ? treeDetail(insp, treeSel) : "";
+    return `<div class="tree" role="tree" aria-label="Component tree">${rows.join("")}</div>${lt.truncated ? '<p class="muted small">The tree is very large, so only the first part is shown.</p>' : ""}<p class="muted small">A dot marks components that rendered in the latest update. Only your own components are listed, not DOM elements.</p>${detail}`;
+  }
+
+  function valueRow(
+    group: string,
+    key: string,
+    name: string,
+    v: {
+      value: { type: string; preview?: string; masked?: boolean };
+      editable?: string;
+      text?: string;
+    },
+    canEdit: boolean,
+  ): string {
+    const shown = v.value.masked
+      ? '<span class="muted">hidden (sensitive name)</span>'
+      : v.value.preview !== undefined
+        ? `<code>${esc(v.value.preview)}</code>`
+        : `<span class="muted">${esc(v.value.type)}</span>`;
+    let control = "";
+    if (canEdit && v.editable === "boolean")
+      control = `<button class="mini" data-flip="${group}|${esc(key)}" data-cur="${esc(v.text ?? "")}">Set ${v.text === "true" ? "false" : "true"}</button>`;
+    else if (canEdit && v.editable)
+      control = `<input class="edit" data-edit="${group}|${esc(key)}" data-kind="${v.editable}" value="${esc(v.text ?? "")}" aria-label="New value for ${esc(name)}" spellcheck="false" />`;
+    return `<div class="vrow"><span class="vname">${esc(name)}</span><span class="vval">${shown}</span>${control}</div>`;
+  }
+
+  function treeDetail(insp: Inspector, id: string): string {
+    const d = insp.inspect(id);
+    if (!d)
+      return '<div class="card detail"><p class="muted">That component is not on the page any more.</p></div>';
+    const props = d.props.length
+      ? d.props.map((p) => valueRow("prop", p.name, p.name, p, d.canEdit)).join("")
+      : '<p class="muted small">No props.</p>';
+    const hooks = d.hooks.length
+      ? d.hooks
+          .map((h) => {
+            const label =
+              h.kind === "state" ? "state" : h.kind === "other" ? "hook" : h.kind;
+            const tag = `${label} #${h.index}${h.confidence === "probable" ? " (probably)" : ""}`;
+            if (h.kind === "state" && h.value)
+              return valueRow(
+                "hook",
+                String(h.index),
+                tag,
+                { value: h.value, editable: h.editable, text: h.text },
+                d.canEdit,
+              );
+            return `<div class="vrow"><span class="vname">${esc(tag)}</span><span class="vval muted">value not shown</span></div>`;
+          })
+          .join("")
+      : "";
+    const cls = d.classState
+      .map((p) => valueRow("cls", p.name, p.name, p, d.canEdit))
+      .join("");
+    const hint = d.valuesVisible
+      ? ""
+      : '<p class="muted small">Set <code>privacy: "values"</code> to see and change values. By default only types are shown.</p>';
+    const canNote = d.canEdit
+      ? ""
+      : '<p class="muted small">This React build cannot change values (production builds cannot).</p>';
+    return `<div class="card detail"><div class="d-head"><h4>${esc(d.name)}</h4>${d.isMemo ? '<span class="badge">memo</span>' : ""}<span class="sp"></span><button class="x" data-act="tunselect" aria-label="Close details">×</button></div>
+      ${editMsg ? `<p class="bad-t small" role="alert">${esc(editMsg)}</p>` : ""}${hint}${canNote}
+      <div class="sech">Props</div>${props}
+      ${d.isClass ? `<div class="sech">State</div>${cls || '<p class="muted small">No state.</p>'}` : `<div class="sech">Hooks</div>${hooks || '<p class="muted small">No hooks.</p>'}<p class="muted small">React does not tell us hook names, so they are listed by position. Only state hooks (useState, useReducer) are certain.</p>`}
+      ${d.contexts ? `<p class="muted small">Reads ${d.contexts} context${d.contexts === 1 ? "" : "s"}.</p>` : ""}</div>`;
+  }
+
+  /** Applies a typed value to a prop, hook state or class state, then lets the app re-render. */
+  function applyEdit(raw: string, kind: string, text: string | boolean) {
+    if (!treeSel || !opts.inspector) return;
+    const [group, key] = [
+      raw.slice(0, raw.indexOf("|")),
+      raw.slice(raw.indexOf("|") + 1),
+    ];
+    const parsed =
+      typeof text === "boolean"
+        ? text
+        : parseEdit(kind as "string" | "number" | "boolean", text);
+    if (parsed === null) {
+      editMsg = kind === "number" ? "That is not a number." : "That value does not fit.";
+      render();
+      return;
+    }
+    const target: EditTarget =
+      group === "prop"
+        ? { type: "prop", name: key }
+        : group === "hook"
+          ? { type: "hook", index: Number(key) }
+          : { type: "classState", name: key };
+    editMsg = opts.inspector.edit(treeSel, target, parsed);
+    render();
+  }
+
   function render() {
     renderInner();
     place();
@@ -882,6 +1012,7 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
     if (tab === "overview") body = overview();
     else if (tab === "components") body = componentsTab(list, sel);
     else if (tab === "timeline") body = timelineTab();
+    else if (tab === "tree") body = treeTab();
     else
       body = issues.length
         ? issues.map(issueCard).join("")
@@ -891,7 +1022,9 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
         ? `Sort by <div class="dd"><button class="dd-btn" data-act="dd" aria-haspopup="listbox" aria-expanded="${ddOpen}">${esc(SORTS.find((x) => x.id === sort)?.label)}</button><ul class="dd-menu" role="listbox" ${ddOpen ? "" : "hidden"}>${SORTS.map((x) => `<li class="dd-opt" role="option" tabindex="0" data-sort="${x.id}" aria-selected="${x.id === sort}">${x.label}</li>`).join("")}</ul></div><span class="muted small">Tap a row for details</span>`
         : tab === "issues"
           ? "Tap a problem to read why it happens and how to fix it."
-          : "";
+          : tab === "tree"
+            ? "Tap a component to see its props and state."
+            : "";
     const T = (id: Tab, label: string, extra = "") =>
       `<button class="tab" role="tab" data-tab="${id}" aria-selected="${tab === id}">${label}${extra}</button>`;
 
@@ -902,7 +1035,7 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
     );
     setHtml(
       tabsEl,
-      `${T("overview", "Overview")}${T("components", "Components", ` <span class="count">${summaries.length}</span>`)}${T("issues", "Issues", ` <span class="count ${issues.length ? "alert" : ""}">${issues.length}</span>`)}${T("timeline", "Timeline")}`,
+      `${T("overview", "Overview")}${T("components", "Components", ` <span class="count">${summaries.length}</span>`)}${T("issues", "Issues", ` <span class="count ${issues.length ? "alert" : ""}">${issues.length}</span>`)}${T("timeline", "Timeline")}${T("tree", "Tree")}`,
     );
     setHtml(barEl, bar);
     barEl.hidden = !bar;
@@ -934,7 +1067,7 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
     if (justDragged) return;
     const target = ev.target as HTMLElement;
     const t = target.closest<HTMLElement>(
-      "[data-act],[data-tab],[data-comp],[data-issue],[data-sort],[data-editor],[data-goissue],[data-gocomp],[data-render],[data-copy],[data-open],[data-bucket],[data-commit]",
+      "[data-act],[data-tab],[data-comp],[data-issue],[data-sort],[data-editor],[data-goissue],[data-gocomp],[data-render],[data-copy],[data-open],[data-bucket],[data-commit],[data-tnode],[data-tcol],[data-flip]",
     );
     const outsideDd = (ddOpen || edOpen) && !target.closest(".dd");
     if (outsideDd) ddOpen = edOpen = false; // click anywhere else closes the dropdown
@@ -958,8 +1091,21 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
       }, 1200);
       return;
     }
+    if (t.dataset.flip !== undefined) {
+      applyEdit(t.dataset.flip, "boolean", t.dataset.cur !== "true");
+      return;
+    }
     const act = t.dataset.act;
-    if (act === "open") open = true;
+    if (t.dataset.tcol !== undefined) {
+      if (treeCollapsed.has(t.dataset.tcol)) treeCollapsed.delete(t.dataset.tcol);
+      else treeCollapsed.add(t.dataset.tcol);
+    } else if (t.dataset.tnode !== undefined) {
+      treeSel = treeSel === t.dataset.tnode ? null : t.dataset.tnode;
+      editMsg = null;
+    } else if (act === "tunselect") {
+      treeSel = null;
+      editMsg = null;
+    } else if (act === "open") open = true;
     else if (act === "close") open = false;
     else if (act === "pause") {
       if (opts.controls.isPaused()) opts.controls.resume();
@@ -1038,6 +1184,11 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
       render();
     }
   };
+  root.addEventListener("change", (ev) => {
+    const el = ev.target as HTMLInputElement;
+    if (el?.dataset?.edit !== undefined)
+      applyEdit(el.dataset.edit, el.dataset.kind ?? "string", el.value);
+  });
   root.addEventListener("click", onClick);
   root.addEventListener("keydown", onKey);
 
