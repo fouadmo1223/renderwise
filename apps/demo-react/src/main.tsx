@@ -14,7 +14,7 @@ startRenderWise({
   theme: "dark",
   privacy: "values",
   // "Used at src/App.tsx:110" links open this editor at that line.
-  editor: { name: "vscode", root: __PROJECT_ROOT__ },
+  editor: __PROJECT_ROOT__ ? { name: "vscode", root: __PROJECT_ROOT__ } : undefined,
 });
 
 createRoot(document.getElementById("root")!).render(<App />);

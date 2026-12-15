@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:hosted": "NODE_ENV=development RENDERWISE_HOSTED=1 vite build",
     "preview": "vite preview",
     "test": "vitest run"
   },

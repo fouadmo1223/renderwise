@@ -13,6 +13,8 @@ export interface RenderWiseOptions {
   editor?: { name?: EditorId; root?: string };
   /** Receives non-fatal problems (hook not found, unexpected fiber shape, internal errors). */
   onWarning?: (message: string) => void;
+  /** Run even in a production build. For public demos only (see OPTION_DOCS). */
+  force?: boolean;
 }
 
 /** Documentation for every option. Typed as Record<keyof ...>, so a new option must be documented. The README is generated from this. */
@@ -55,6 +57,12 @@ export const OPTION_DOCS: Record<
     description:
       "Makes the “Used at file:line” links open your editor. name: vscode (default), vscode-insiders, cursor, windsurf or webstorm. root: the absolute folder your dev server serves.",
   },
+  force: {
+    type: "boolean",
+    default: "false",
+    description:
+      "Runs RenderWise even in a production build. For public demos only: production React has no render timings or source info, and your visitors would pay the cost. Never use it in a real app.",
+  },
   onWarning: {
     type: "(message: string) => void",
     default: "console.warn",
@@ -83,6 +91,7 @@ export function startRenderWise(opts: RenderWiseOptions = {}): RenderWiseInstanc
   const source = new FiberHookSource({
     onBatch: (b) => store.add(b),
     privacy: opts.privacy ?? "shape",
+    force: opts.force === true,
     onUnavailable: (r) => warn(`tracking unavailable: ${r}`),
     onError: (e) => warn(`internal error: ${e instanceof Error ? e.message : String(e)}`),
   });

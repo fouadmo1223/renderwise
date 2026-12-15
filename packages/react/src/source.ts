@@ -19,6 +19,8 @@ export interface FiberSourceOptions {
   /** Receives errors thrown while reading fibers. They never reach the host app. */
   onError?: (error: unknown) => void;
   now?: () => number;
+  /** Run even in a production build. Only for public demos. */
+  force?: boolean;
 }
 
 interface FiberRoot {
@@ -51,7 +53,7 @@ export class FiberHookSource implements CommitListener {
 
   start(): boolean {
     if (this.started) return true;
-    const state = getHookState() ?? installHook();
+    const state = getHookState() ?? installHook({ force: this.opts.force });
     if (!state) {
       this.opts.onUnavailable?.("disabled (production build or no window)");
       return false;

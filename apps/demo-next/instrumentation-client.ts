@@ -4,5 +4,7 @@ import { startRenderWise } from "renderwise";
 
 startRenderWise({
   privacy: "values",
-  editor: { name: "vscode", root: process.env.RENDERWISE_ROOT },
+  // Only the public Vercel demo sets this (Next.js always builds production code there).
+  force: process.env.RENDERWISE_FORCE === "1",
+  editor: { name: "vscode", root: process.env.RENDERWISE_ROOT || undefined },
 });

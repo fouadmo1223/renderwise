@@ -4,7 +4,7 @@ Find out **why** your React components re-render, **where** in your code, **how 
 
 The React DevTools Profiler tells you _that_ something rendered. RenderWise tells you _why_, says how sure it is, and explains the fix. It never invents a cause: if it can't tell, it says "unknown".
 
-> **Status: early (0.0.x), not on npm yet.** Verified on React 18.3 and 19.3 (jsdom tests) and in the Vite demo. Next.js support is not built yet. Development builds only.
+> **Status: early (0.0.x), not on npm yet.** Verified on React 18.3 and 19.3 (jsdom tests) and in the Vite demo. Next.js App Router works in tests (see `docs/spikes/`). Development builds only.
 
 ## What you get
 
@@ -79,6 +79,19 @@ const { createRoot } = await import("react-dom/client");
 ```
 
 
+### Next.js (App Router)
+
+Create `instrumentation-client.ts` in your project root (Next.js 15.3 or newer). It runs in the browser before your app hydrates:
+
+```ts
+import "renderwise/init";
+import { startRenderWise } from "renderwise";
+
+startRenderWise();
+```
+
+It stays off in `next build` production output, like everywhere else. See `apps/demo-next` for a working example.
+
 ### Options
 
 <!-- AUTO:options:start -->
@@ -91,6 +104,7 @@ const { createRoot } = await import("react-dom/client");
 | `privacy` | `"shape" \| "values"` | `"shape"` | shape records only types (safe). values also records short previews, so the panel can show before → after. Sensitive prop names (password, token, secret, …) are always masked. |
 | `maxEvents` | `number` | `5000` | How many renders to keep. The oldest are dropped first. |
 | `editor` | `{ name?: EditorId; root?: string }` | `none` | Makes the “Used at file:line” links open your editor. name: vscode (default), vscode-insiders, cursor, windsurf or webstorm. root: the absolute folder your dev server serves. |
+| `force` | `boolean` | `false` | Runs RenderWise even in a production build. For public demos only: production React has no render timings or source info, and your visitors would pay the cost. Never use it in a real app. |
 | `onWarning` | `(message: string) => void` | `console.warn` | Receives non-fatal problems (hook not found, unexpected React internals). |
 <!-- AUTO:options:end -->
 
@@ -155,13 +169,13 @@ The README tables above are generated from the code. `pnpm test` fails if they a
 - Hook state changes are reported by hook index, because React does not expose hook names at runtime.
 - **Used at** shows where a component is written in JSX (the call site), not where its function is defined, and only the first place it was used. React 18 needs the JSX source transform (Vite's React plugin adds it in dev).
 - The `webstorm://` link format is not verified yet.
-- Tested in jsdom only so far. Real-browser, Next.js (App Router and Pages Router) and React Compiler behavior are not verified.
+- Tested in jsdom only so far. Real-browser, Next.js Pages Router and React Compiler behavior are not verified.
 
 ## Roadmap
 
 - Open files in the editor directly, without a browser prompt (Vite plugin)
 - Regression checks in CI from exported reports
-- Next.js App Router and Pages Router support
+- Next.js Pages Router, and checking App Router in a real browser
 - HTML report export, timeline, custom rules API
 - Hook and static analysis, publish `renderwise` to npm
 
