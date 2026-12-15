@@ -108,3 +108,9 @@ it("exits 2 for a file that is not a report, a missing file, or bad usage", () =
   expect(run("explode").status).toBe(2);
   expect(run("--help").status).toBe(0);
 });
+
+it("record explains how to install Playwright when it is missing", () => {
+  const r = run("record", "http://localhost:1", "--timeout", "1000");
+  expect(r.status).toBe(2);
+  expect(r.stderr).toContain("Playwright is not installed");
+});

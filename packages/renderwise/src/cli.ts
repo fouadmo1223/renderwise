@@ -1,6 +1,21 @@
 import { compareReports, isReport, type Comparison, type Report } from "@renderwise/core";
+import { RecordError, recordReport, type RecordDeps } from "./record";
 
-export const USAGE = `renderwise compare <baseline.json> <current.json> [options]
+export const USAGE = `renderwise record <url> [options]
+
+Opens your running DEV app in a headless browser, lets it run (or runs your scenario),
+and saves a report you can pass to compare. Needs Playwright: npm i -D playwright
+
+Options:
+  --out <file>        Where to write the report. Default: renderwise-report.json
+  --script <file>     A module whose default export is async (page) => { ... } that clicks
+                      through your app. Without it, the page is just left open for --wait.
+  --wait <ms>         Recording time without a script. Default: 3000.
+  --timeout <ms>      Wait for the page and for RenderWise to start. Default: 30000.
+  --label <text>      A name stored in the report (for example the branch).
+  --headed            Show the browser window.
+
+renderwise compare <baseline.json> <current.json> [options]
 
 Compares two reports saved from the panel (Export / Save baseline) and exits 1
 when things got worse, so a CI job can fail the build.
@@ -14,8 +29,9 @@ Options:
 
 Exit codes: 0 ok, 1 failed the check, 2 bad usage or unreadable report.`;
 
-export interface CliIo {
+export interface CliIo extends RecordDeps {
   readFile(path: string): string;
+  writeFile(path: string, text: string): void;
   out(text: string): void;
   err(text: string): void;
 }
@@ -80,12 +96,13 @@ function load(path: string, io: CliIo): Report {
 }
 
 /** Returns the process exit code. */
-export function main(argv: string[], io: CliIo): number {
+export async function main(argv: string[], io: CliIo): Promise<number> {
   if (argv.includes("-h") || argv.includes("--help") || argv.length === 0) {
     io.out(USAGE);
     return argv.length === 0 ? 2 : 0;
   }
   const [cmd, ...rest] = argv;
+  if (cmd === "record") return runRecord(rest, io);
   if (cmd !== "compare") {
     io.err(`Unknown command "${cmd}".\n\n${USAGE}`);
     return 2;
@@ -133,4 +150,66 @@ export function main(argv: string[], io: CliIo): number {
       ? false
       : cmp.verdict === "worse" || (failOn === "mixed" && cmp.verdict === "mixed");
   return fail ? 1 : 0;
+}
+
+const num = (v: string | undefined) => (v && /^\d+$/.test(v) ? Number(v) : null);
+
+async function runRecord(args: string[], io: CliIo): Promise<number> {
+  let url: string | undefined;
+  let out = "renderwise-report.json";
+  let script: string | undefined;
+  let label: string | undefined;
+  let waitMs = 3000;
+  let timeoutMs = 30000;
+  let headed = false;
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i]!;
+    if (a === "--headed") headed = true;
+    else if (a === "--out" || a === "--script" || a === "--label") {
+      const v = args[++i];
+      if (!v) {
+        io.err(`Missing value for ${a}\n\n${USAGE}`);
+        return 2;
+      }
+      if (a === "--out") out = v;
+      else if (a === "--script") script = v;
+      else label = v;
+    } else if (a === "--wait" || a === "--timeout") {
+      const n = num(args[++i]);
+      if (n === null) {
+        io.err(`${a} needs a number of milliseconds\n\n${USAGE}`);
+        return 2;
+      }
+      if (a === "--wait") waitMs = n;
+      else timeoutMs = n;
+    } else if (a.startsWith("-")) {
+      io.err(`Unknown option ${a}\n\n${USAGE}`);
+      return 2;
+    } else if (!url) url = a;
+    else {
+      io.err(`Only one URL is allowed.\n\n${USAGE}`);
+      return 2;
+    }
+  }
+  if (!url || !/^https?:\/\//.test(url)) {
+    io.err(
+      `Give the address of your running dev app, for example http://localhost:5173\n\n${USAGE}`,
+    );
+    return 2;
+  }
+  try {
+    const report = await recordReport(
+      { url, label, waitMs, timeoutMs, headed, script },
+      io,
+    );
+    io.writeFile(out, JSON.stringify(report, null, 2) + "\n");
+    io.out(
+      `Saved ${out}: ${report.totals.renders} renders in ${report.totals.components} components, ` +
+        `${report.totals.wasted} wasted, ${report.totals.issues} issue(s).`,
+    );
+    return 0;
+  } catch (e) {
+    io.err(e instanceof RecordError || e instanceof Error ? e.message : String(e));
+    return 2;
+  }
 }

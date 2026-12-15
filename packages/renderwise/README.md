@@ -135,7 +135,39 @@ GitHub Actions example, posting the result to the job summary:
 - run: npx renderwise compare reports/baseline.json reports/current.json --format markdown >> "$GITHUB_STEP_SUMMARY"
 ```
 
-Reports are recorded in a browser session with the panel today, so you export `current.json` yourself and commit it with the change. Recording one headlessly in CI is on the roadmap.
+### Record a report in CI
+
+`renderwise record` opens your running **dev** app in a headless browser, records the renders and saves a report, so nobody has to export one by hand:
+
+```bash
+npm i -D playwright
+npx playwright install chromium
+npx renderwise record http://localhost:5173 --script scenario.mjs --out reports/current.json --label my-branch
+npx renderwise compare reports/baseline.json reports/current.json
+```
+
+`scenario.mjs` is a short script that does the same clicks every time (a [Playwright page](https://playwright.dev/docs/api/class-page)):
+
+```js
+export default async (page) => {
+  await page.click("text=Bump counter");
+  await page.fill("input", "shoe");
+  await page.waitForTimeout(500);
+};
+```
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `--out <file>` | `renderwise-report.json` | Where the report is written. |
+| `--script <file>` | none | The scenario above. Without it the page is just left open for `--wait`. |
+| `--wait <ms>` | `3000` | Recording time when there is no script. |
+| `--timeout <ms>` | `30000` | How long to wait for the page and for RenderWise to start. |
+| `--label <text>` | none | A name stored in the report, for example the branch. |
+| `--headed` | off | Shows the browser window. |
+
+The report includes the initial page load, so record the baseline and the current report the same way. Playwright is not bundled: you install it yourself, only where you run `record`. The page must run RenderWise, so use a dev server (a production build has no render information). The page exposes `window.__RENDERWISE_API__` with `report()` and `clear()` for your own tooling.
+
+A baseline and a current report only compare well when the scenario is the same and does not depend on random data or timing.
 
 ### Options
 
@@ -188,7 +220,7 @@ Default mode `shape` records only types (for example "object"), never values. Mo
 <!-- AUTO:packages:start -->
 | Package | Version | What it is |
 | --- | --- | --- |
-| `renderwise` | 1.4.0 | Find out why your React components re-render, where, what it costs and how to fix it. Dev-only panel with plain-language explanations. |
+| `renderwise` | 1.5.0 | Find out why your React components re-render, where, what it costs and how to fix it. Dev-only panel with plain-language explanations. |
 | `@renderwise/core` | 0.0.0 | Framework-independent event schema, redaction and store for RenderWise |
 | `@renderwise/react` | 0.0.0 | React fiber adapter for RenderWise (dev only). The only package that touches React internals. |
 | `@renderwise/panel` | 0.0.0 | Floating developer panel for RenderWise (vanilla DOM in a Shadow root, so it is never tracked itself) |
@@ -221,11 +253,11 @@ Releasing: bump `version` in `packages/renderwise/package.json`, run `pnpm readm
 - Strict Mode and hydration: each committed render is counted once even though React double-invokes render in development (checked on React 18 and 19 in jsdom).
 - Overhead: about 2 microseconds per rendered component, so one render of 5,000 components takes roughly 11 ms longer in a jsdom benchmark (`docs/spikes/`). The event buffer holds 5,000 events by default; raise `maxEvents` for huge trees.
 - React Compiler: compiled components are recognised and the renders it skips are simply not seen (checked in jsdom, see `docs/spikes/`). Not checked in a full Vite or Next.js build.
+- `renderwise record` is tested with a fake browser only, not yet with a real Playwright browser.
 
 ## Roadmap
 
 - Open-in-editor for Next.js (the Vite plugin covers Vite today)
-- Recording a report without a browser (so CI can produce the current report itself)
 - Checking App Router and Pages Router in a real browser
 - HTML report export, timeline, custom rules API
 - Hook and static analysis

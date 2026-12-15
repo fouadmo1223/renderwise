@@ -1,4 +1,12 @@
-import { EventStore, type EditorId, type PrivacyMode } from "@renderwise/core";
+import {
+  EventStore,
+  buildReport,
+  detectIssues,
+  summarize,
+  type EditorId,
+  type PrivacyMode,
+  type Report,
+} from "@renderwise/core";
 import { FiberHookSource } from "@renderwise/react";
 import { createPanel, type PanelHandle } from "./panel";
 
@@ -86,6 +94,14 @@ function resolveEditor(editor: RenderWiseOptions["editor"]): RenderWiseOptions["
   };
 }
 
+/** What `renderwise record` reads from the page (window.__RENDERWISE_API__). Dev only. */
+export interface RenderWisePageApi {
+  /** A report of everything recorded so far, the same one the panel's Export gives. */
+  report(label?: string): Report;
+  /** Forget what was recorded so far. */
+  clear(): void;
+}
+
 export interface RenderWiseInstance {
   store: EventStore;
   panel: PanelHandle;
@@ -133,11 +149,21 @@ export function startRenderWise(opts: RenderWiseOptions = {}): RenderWiseInstanc
     editor: resolveEditor(opts.editor),
     controls,
   });
+  const api: RenderWisePageApi = {
+    report: (label) => {
+      const summaries = summarize(store.snapshot());
+      return buildReport(summaries, detectIssues(summaries), { label });
+    },
+    clear: () => store.clear(),
+  };
+  const w = window as unknown as { __RENDERWISE_API__?: RenderWisePageApi };
+  w.__RENDERWISE_API__ = api;
   return {
     store,
     panel,
     ...controls,
     stop() {
+      if (w.__RENDERWISE_API__ === api) delete w.__RENDERWISE_API__;
       source.dispose();
       panel.destroy();
       store.dispose();
