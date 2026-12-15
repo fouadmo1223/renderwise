@@ -80,5 +80,8 @@ describe("paths and editor links", () => {
       "vscode://file/E:/my%20proj/src/App.tsx:12:3",
     );
     expect(editorUrl("cursor", "/home/me/a.ts", 5)).toBe("cursor://file/home/me/a.ts:5");
+    expect(editorUrl("zed", "E:/my proj/a.ts", 4, 2)).toBe(
+      "zed://file/E:/my%20proj/a.ts:4:2",
+    );
   });
 });

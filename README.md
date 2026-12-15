@@ -130,6 +130,8 @@ export default defineConfig({ plugins: [react(), renderwise()] });
 
 It only runs on the dev server. It puts your project folder and Vite's own `/__open-in-editor` address on the page, and the panel asks the dev server to open the file. Vite uses [launch-editor](https://github.com/yyx990803/launch-editor), which opens the editor that is already running (set the `LAUNCH_EDITOR` environment variable if it picks the wrong one). The plugin takes `root` and `endpoint` if you need to change them.
 
+**Choosing the editor:** next to every **Used at** link there is an **Open with** menu. The default is *Dev server default* (the editor the dev server finds). Pick VS Code, VS Code Insiders, Cursor, Windsurf, Zed or WebStorm and the link opens that editor directly through its own link (`zed://file/…`, `cursor://file/…`). Your choice is remembered in the browser. That needs the project folder, which the Vite plugin and `withRenderWise` provide.
+
 ### Check reports in CI
 
 Reports from the panel (**Save baseline** / **Export**) are plain JSON with no prop values and no file paths, so they are safe to commit. The `renderwise` command compares two of them and fails the job when things got worse:
@@ -204,7 +206,7 @@ A baseline and a current report only compare well when the scenario is the same 
 | `hotkey` | `string` | `"Alt+Shift+R"` | Opens and closes the panel. |
 | `privacy` | `"shape" \| "values"` | `"shape"` | shape records only types (safe). values also records short previews, so the panel can show before → after. Sensitive prop names (password, token, secret, …) are always masked. |
 | `maxEvents` | `number` | `5000` | How many renders to keep. The oldest are dropped first. |
-| `editor` | `{ name?: EditorId; root?: string; endpoint?: string; server?: "vite" \| "next" }` | `none` | Makes the “Used at file:line” links open your editor. name: vscode (default), vscode-insiders, cursor, windsurf or webstorm. root: the absolute folder your dev server serves. server: vite or next, to ask that dev server to open the file instead of using a vscode:// URL. endpoint: your own dev-server URL that opens a file (advanced). The renderwise/vite plugin and the withRenderWise wrapper from renderwise/next set these for you. |
+| `editor` | `{ name?: EditorId; root?: string; endpoint?: string; server?: "vite" \| "next" }` | `none` | Makes the “Used at file:line” links open your editor. name: vscode (default), vscode-insiders, cursor, windsurf, zed or webstorm. The panel also has an “Open with” menu next to each Used-at link, so you can pick the editor yourself (remembered in the browser). root: the absolute folder your dev server serves. server: vite or next, to ask that dev server to open the file instead of using a vscode:// URL. endpoint: your own dev-server URL that opens a file (advanced). The renderwise/vite plugin and the withRenderWise wrapper from renderwise/next set these for you. |
 | `rules` | `CustomRule[]` | `none` | Your own issue rules, checked next to the built-in ones. Build each with defineRule({ id, check }). A finding must say how to fix it and when NOT to. A broken rule is skipped with a warning. |
 | `force` | `boolean` | `false` | Runs RenderWise even in a production build. For public demos only: production React has no render timings or source info, and your visitors would pay the cost. Never use it in a real app. |
 | `onWarning` | `(message: string) => void` | `console.warn` | Receives non-fatal problems (hook not found, unexpected React internals). |
@@ -278,7 +280,7 @@ Default mode `shape` records only types (for example "object"), never values. Mo
 <!-- AUTO:packages:start -->
 | Package | Version | What it is |
 | --- | --- | --- |
-| `renderwise` | 1.8.0 | Find out why your React components re-render, where, what it costs and how to fix it. Dev-only panel with plain-language explanations. |
+| `renderwise` | 1.9.0 | Find out why your React components re-render, where, what it costs and how to fix it. Dev-only panel with plain-language explanations. |
 | `@renderwise/core` | 0.0.0 | Framework-independent event schema, redaction and store for RenderWise |
 | `@renderwise/react` | 0.0.0 | React fiber adapter for RenderWise (dev only). The only package that touches React internals. |
 | `@renderwise/panel` | 0.0.0 | Floating developer panel for RenderWise (vanilla DOM in a Shadow root, so it is never tracked itself) |
@@ -306,7 +308,7 @@ Releasing: bump `version` in `packages/renderwise/package.json`, run `pnpm readm
 - Component names come from `displayName` or the function name. Bundlers can rename `const X = memo(function X() {})` to `X2`; declare the function separately instead.
 - Hook state changes are reported by hook index, because React does not expose hook names at runtime.
 - **Used at** shows where a component is written in JSX (the call site), not where its function is defined, and only the first place it was used. React 18 needs the JSX source transform (Vite's React plugin adds it in dev).
-- The `webstorm://` link format is not verified yet.
+- The `webstorm://` and `zed://` link formats are not verified yet (the VS Code family is).
 - Tested in jsdom only so far. Real-browser behavior is not verified. Next.js needs version 15.3 or newer (for `instrumentation-client.ts`) on both routers.
 - Strict Mode and hydration: each committed render is counted once even though React double-invokes render in development (checked on React 18 and 19 in jsdom).
 - Overhead: about 2 microseconds per rendered component, so one render of 5,000 components takes roughly 11 ms longer in a jsdom benchmark (`docs/spikes/`). The event buffer holds 5,000 events by default; raise `maxEvents` for huge trees.

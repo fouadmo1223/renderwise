@@ -74,7 +74,7 @@ export const OPTION_DOCS: Record<
     type: '{ name?: EditorId; root?: string; endpoint?: string; server?: "vite" | "next" }',
     default: "none",
     description:
-      "Makes the “Used at file:line” links open your editor. name: vscode (default), vscode-insiders, cursor, windsurf or webstorm. root: the absolute folder your dev server serves. server: vite or next, to ask that dev server to open the file instead of using a vscode:// URL. endpoint: your own dev-server URL that opens a file (advanced). The renderwise/vite plugin and the withRenderWise wrapper from renderwise/next set these for you.",
+      "Makes the “Used at file:line” links open your editor. name: vscode (default), vscode-insiders, cursor, windsurf, zed or webstorm. The panel also has an “Open with” menu next to each Used-at link, so you can pick the editor yourself (remembered in the browser). root: the absolute folder your dev server serves. server: vite or next, to ask that dev server to open the file instead of using a vscode:// URL. endpoint: your own dev-server URL that opens a file (advanced). The renderwise/vite plugin and the withRenderWise wrapper from renderwise/next set these for you.",
   },
   rules: {
     type: "CustomRule[]",

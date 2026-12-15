@@ -577,3 +577,65 @@ describe("panel", () => {
     expect(json.components[0].name).toBe("Card");
   });
 });
+
+describe("editor choice", () => {
+  const withSource = (name: string): RenderEvent => ({
+    ...ev(name, "mount"),
+    source: { file: "src/App.tsx", line: 13, column: 34 },
+  });
+  const openDetail = async (store: EventStore, sr: ShadowRoot) => {
+    store.add([withSource("Header")]);
+    await tick();
+    click(sr.querySelector("[data-act=open]"));
+    click(sr.querySelector("[data-tab=components]"));
+    click(sr.querySelector("[data-comp]"));
+  };
+  afterEach(() => localStorage.removeItem("renderwise:editor"));
+
+  it("lets you pick which editor the Used-at link opens, and remembers it", async () => {
+    localStorage.removeItem("renderwise:editor");
+    const store = new EventStore();
+    const sr = mount(store, {
+      editor: { root: "E:/proj", endpoint: "/__open-in-editor" },
+    });
+    await openDetail(store, sr);
+    expect(sr.querySelector("[data-open]")).toBeTruthy(); // default: ask the dev server
+    click(sr.querySelector("[data-act=eddd]"));
+    const labels = [...sr.querySelectorAll("[data-editor]")].map((e) => e.textContent);
+    expect(labels).toEqual(
+      expect.arrayContaining(["Dev server default", "VS Code", "Zed"]),
+    );
+    click(sr.querySelector("[data-editor=zed]"));
+    expect(sr.querySelector("a.src")?.getAttribute("href")).toBe(
+      "zed://file/E:/proj/src/App.tsx:13:34",
+    );
+    expect(sr.querySelector("[data-open]")).toBeNull();
+    expect(localStorage.getItem("renderwise:editor")).toBe("zed");
+    click(sr.querySelector("[data-act=eddd]"));
+    click(sr.querySelector("[data-editor=auto]"));
+    expect(sr.querySelector("[data-open]")).toBeTruthy();
+  });
+  it("starts from a remembered choice", async () => {
+    localStorage.setItem("renderwise:editor", "cursor");
+    const store = new EventStore();
+    const sr = mount(store, {
+      editor: { root: "E:/proj", endpoint: "/__open-in-editor" },
+    });
+    await openDetail(store, sr);
+    expect(sr.querySelector("a.src")?.getAttribute("href")).toBe(
+      "cursor://file/E:/proj/src/App.tsx:13:34",
+    );
+  });
+  it("has no 'Dev server default' choice without a dev server", async () => {
+    localStorage.removeItem("renderwise:editor");
+    const store = new EventStore();
+    const sr = mount(store, { editor: { root: "E:/proj" } });
+    await openDetail(store, sr);
+    click(sr.querySelector("[data-act=eddd]"));
+    const labels = [...sr.querySelectorAll("[data-editor]")].map((e) => e.textContent);
+    expect(labels).not.toContain("Dev server default");
+    expect(sr.querySelector("a.src")?.getAttribute("href")).toBe(
+      "vscode://file/E:/proj/src/App.tsx:13:34",
+    );
+  });
+});

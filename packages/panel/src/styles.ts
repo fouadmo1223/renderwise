@@ -126,6 +126,7 @@ a.src { cursor:pointer; font-family: ui-monospace, "Cascadia Code", Consolas, mo
 .mini { padding:0 8px; font-size:11px; line-height:1.7 }
 
 /* Custom dropdown */
+.src-row .dd-btn { padding:2px 8px; font-size:12px }
 .dd { position:relative } .dd-btn { display:flex; gap:8px; align-items:center; } .dd-btn::after { content:""; width:6px; height:6px; border-right:1.5px solid var(--muted); border-bottom:1.5px solid var(--muted); transform:rotate(45deg) translateY(-2px); }
 .dd-menu { position:absolute; z-index:5; top:calc(100% + 4px); left:0; min-width:190px; background:var(--bg); border:1px solid var(--line); border-radius:9px; padding:4px; list-style:none; margin:0; box-shadow:0 8px 24px rgba(0,0,0,.4) }
 .dd-menu[hidden] { display:none } .dd-opt { padding:6px 10px; border-radius:6px; cursor:pointer; color:var(--text) } .dd-opt:hover, .dd-opt[aria-selected="true"] { background:var(--panel) }

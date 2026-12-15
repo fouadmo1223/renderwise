@@ -123,6 +123,17 @@ const SEV_WORD: Record<string, string> = {
   info: "Info",
 };
 
+export type EditorChoice = EditorId | "auto";
+export const EDITOR_CHOICES: { id: EditorChoice; label: string }[] = [
+  { id: "auto", label: "Dev server default" },
+  { id: "vscode", label: "VS Code" },
+  { id: "vscode-insiders", label: "VS Code Insiders" },
+  { id: "cursor", label: "Cursor" },
+  { id: "windsurf", label: "Windsurf" },
+  { id: "zed", label: "Zed" },
+  { id: "webstorm", label: "WebStorm" },
+];
+
 /** Builds the dev-server URL that opens "path:line:col" in the editor. */
 export function openUrl(
   endpoint: string,
@@ -163,6 +174,21 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
   const editorName: EditorId = opts.editor?.name ?? "vscode";
   const editorRoot = opts.editor?.root;
   const editorEndpoint = opts.editor?.endpoint;
+  // "Open with" choice: "auto" asks the dev server (it opens the editor it finds), anything else
+  // builds that editor's own link. Remembered in the browser.
+  let edOpen = false;
+  let editorChoice: EditorChoice | null = null;
+  try {
+    const saved = localStorage.getItem("renderwise:editor");
+    if (saved && EDITOR_CHOICES.some((c) => c.id === saved))
+      editorChoice = saved as EditorChoice;
+  } catch {
+    /* storage can be blocked */
+  }
+  function currentChoice(): EditorChoice {
+    const c = editorChoice ?? (editorEndpoint ? "auto" : editorName);
+    return c === "auto" && !editorEndpoint ? editorName : c;
+  }
   interface Resolved {
     path: string | null;
     line: number;
@@ -220,13 +246,19 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
       return `<div class="src-row muted small">Source location not available. React 19 dev builds (or React 18 with the JSX source transform) record where a component is used.</div>`;
     const r = resolveSource(l);
     const text = shortPath(r, l);
-    const url = r.path ? editorUrl(editorName, r.path, r.line, r.column) : null;
-    const viaServer = !!(editorEndpoint && r.path);
+    const choice = currentChoice();
+    const url =
+      r.path && choice !== "auto" ? editorUrl(choice, r.path, r.line, r.column) : null;
+    const viaServer = !!(choice === "auto" && editorEndpoint && r.path);
+    const choices = EDITOR_CHOICES.filter((c) => c.id !== "auto" || editorEndpoint);
+    const picker = r.path
+      ? `<span class="muted small">Open with</span><div class="dd"><button class="dd-btn" data-act="eddd" aria-haspopup="listbox" aria-expanded="${edOpen}">${esc(choices.find((c) => c.id === choice)?.label ?? choice)}</button><ul class="dd-menu" role="listbox" ${edOpen ? "" : "hidden"}>${choices.map((c) => `<li class="dd-opt" role="option" tabindex="0" data-editor="${c.id}" aria-selected="${c.id === choice}">${esc(c.label)}</li>`).join("")}</ul></div>`
+      : "";
     const approx = r.mapped
       ? ""
       : ' <span class="muted small" title="Position in the bundled code. The original line appears once the source map loads.">(approximate)</span>';
     const copy = `${r.path ?? l.file}:${r.line}:${r.column}`;
-    return `<div class="src-row"><span class="lbl-inline" title="Where this component is written in JSX (the call site), not where the function is defined.">Used at</span>${viaServer ? `<a class="src" role="button" tabindex="0" data-open="${esc(copy)}" title="Open in your editor">${esc(text)}</a>` : url ? `<a class="src" href="${esc(url)}" title="Open in ${esc(editorName)}">${esc(text)}</a>` : `<code>${esc(text)}</code>`}${approx}<button class="mini" data-copy="${esc(copy)}">Copy</button>${url || viaServer ? "" : '<span class="muted small">Pass <code>editor: { root }</code> to enable the open link.</span>'}</div>`;
+    return `<div class="src-row"><span class="lbl-inline" title="Where this component is written in JSX (the call site), not where the function is defined.">Used at</span>${viaServer ? `<a class="src" role="button" tabindex="0" data-open="${esc(copy)}" title="Open in your editor">${esc(text)}</a>` : url ? `<a class="src" href="${esc(url)}" title="Open in ${esc(choice)}">${esc(text)}</a>` : `<code>${esc(text)}</code>`}${approx}<button class="mini" data-copy="${esc(copy)}">Copy</button>${picker}${url || viaServer ? "" : '<span class="muted small">Pass <code>editor: { root }</code> to enable the open link.</span>'}</div>`;
   }
   let scheduled = false;
   let dead = false;
@@ -861,10 +893,10 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
     if (justDragged) return;
     const target = ev.target as HTMLElement;
     const t = target.closest<HTMLElement>(
-      "[data-act],[data-tab],[data-comp],[data-issue],[data-sort],[data-goissue],[data-gocomp],[data-render],[data-copy],[data-open],[data-bucket]",
+      "[data-act],[data-tab],[data-comp],[data-issue],[data-sort],[data-editor],[data-goissue],[data-gocomp],[data-render],[data-copy],[data-open],[data-bucket]",
     );
-    const outsideDd = ddOpen && !target.closest(".dd");
-    if (outsideDd) ddOpen = false; // click anywhere else closes the dropdown
+    const outsideDd = (ddOpen || edOpen) && !target.closest(".dd");
+    if (outsideDd) ddOpen = edOpen = false; // click anywhere else closes the dropdown
     if (!t) {
       if (outsideDd) render();
       return;
@@ -904,8 +936,21 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
     else if (act === "unselect") {
       selected = null;
       openRender = null;
-    } else if (act === "dd") ddOpen = !ddOpen;
-    else if (t.dataset.sort) {
+    } else if (act === "dd") {
+      edOpen = false;
+      ddOpen = !ddOpen;
+    } else if (act === "eddd") {
+      ddOpen = false;
+      edOpen = !edOpen;
+    } else if (t.dataset.editor) {
+      editorChoice = t.dataset.editor as EditorChoice;
+      edOpen = false;
+      try {
+        localStorage.setItem("renderwise:editor", editorChoice);
+      } catch {
+        /* storage can be blocked */
+      }
+    } else if (t.dataset.sort) {
       sort = t.dataset.sort as Sort;
       ddOpen = false;
     } else if (t.dataset.goissue) {
@@ -944,7 +989,7 @@ export function createPanel(store: EventStore, opts: PanelOptions): PanelHandle 
       ev.preventDefault();
       onClick(ev);
     } else if (ev.key === "Escape") {
-      ddOpen = false;
+      ddOpen = edOpen = false;
       open = false;
       render();
     }

@@ -163,11 +163,13 @@ export function toAbsolutePath(file: string, root?: string): string | null {
   return root ? norm(root).replace(/\/+$/, "") + "/" + file.replace(/^\.?\//, "") : null;
 }
 
-export type EditorId = "vscode" | "vscode-insiders" | "cursor" | "windsurf" | "webstorm";
+export type EditorId =
+  "vscode" | "vscode-insiders" | "cursor" | "windsurf" | "zed" | "webstorm";
 
 /**
  * Build a link that opens a file in an editor. The VS Code family (vscode, cursor, windsurf)
- * uses <scheme>://file/<path>:<line>:<col>. WebStorm's webstorm://open?file= form is not verified yet.
+ * and Zed use <scheme>://file/<path>:<line>:<col>. Zed's link is not verified on Windows yet,
+ * and WebStorm's webstorm://open?file= form is not verified either.
  */
 export function editorUrl(
   editor: EditorId,
