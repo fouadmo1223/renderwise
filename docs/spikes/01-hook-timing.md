@@ -17,4 +17,4 @@ Result: **pass in jsdom for Vite (React 18 and 19) and Next.js 15 App Router. Re
 
 - A real browser (only jsdom).
 - Next.js Pages Router.
-- Strict Mode double effects on hydration.
+- Strict Mode and hydration: see `07-strict-mode-hydration.md` (pass in jsdom).
