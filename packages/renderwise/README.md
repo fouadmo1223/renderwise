@@ -6,7 +6,7 @@ The React DevTools Profiler tells you _that_ something rendered. RenderWise tell
 
 **Live demos:** [React + Vite](https://renderwise-demo-react.vercel.app) · [Next.js App Router](https://renderwise-demo-next.vercel.app)
 
-> **Status: 1.0, on npm.** Verified on React 18.3 and 19.3 (jsdom tests) and in the Vite demo. Next.js App Router works in tests (see `docs/spikes/`). Development builds only.
+> **Status: 1.0, on npm.** Verified on React 18.3 and 19.3 (jsdom tests) and in the Vite demo. Next.js App Router and Pages Router work in tests (see `docs/spikes/`). Development builds only.
 
 ## What you get
 
@@ -88,9 +88,9 @@ const { createRoot } = await import("react-dom/client");
 ```
 
 
-### Next.js (App Router)
+### Next.js (App Router and Pages Router)
 
-Create `instrumentation-client.ts` in your project root (Next.js 15.3 or newer). It runs in the browser before your app hydrates:
+The setup is the same for both routers. Create `instrumentation-client.ts` in your project root (Next.js 15.3 or newer). It runs in the browser before your app hydrates:
 
 ```ts
 import "renderwise/init";
@@ -99,7 +99,7 @@ import { startRenderWise } from "renderwise";
 startRenderWise();
 ```
 
-It stays off in `next build` production output, like everywhere else. See `apps/demo-next` for a working example.
+It stays off in `next build` production output, like everywhere else. Do not import `renderwise/init` in `_app.tsx` or a layout: by then react-dom is already loaded and nothing would be observed. Working examples: `apps/demo-next` (App Router) and `apps/demo-next-pages` (Pages Router).
 
 ### Options
 
@@ -152,7 +152,7 @@ Default mode `shape` records only types (for example "object"), never values. Mo
 <!-- AUTO:packages:start -->
 | Package | Version | What it is |
 | --- | --- | --- |
-| `renderwise` | 1.0.5 | Find out why your React components re-render, where, what it costs and how to fix it. Dev-only panel with plain-language explanations. |
+| `renderwise` | 1.1.0 | Find out why your React components re-render, where, what it costs and how to fix it. Dev-only panel with plain-language explanations. |
 | `@renderwise/core` | 0.0.0 | Framework-independent event schema, redaction and store for RenderWise |
 | `@renderwise/react` | 0.0.0 | React fiber adapter for RenderWise (dev only). The only package that touches React internals. |
 | `@renderwise/panel` | 0.0.0 | Floating developer panel for RenderWise (vanilla DOM in a Shadow root, so it is never tracked itself) |
@@ -179,7 +179,7 @@ The README tables above are generated from the code. `pnpm test` fails if they a
 - Hook state changes are reported by hook index, because React does not expose hook names at runtime.
 - **Used at** shows where a component is written in JSX (the call site), not where its function is defined, and only the first place it was used. React 18 needs the JSX source transform (Vite's React plugin adds it in dev).
 - The `webstorm://` link format is not verified yet.
-- Tested in jsdom only so far. Real-browser and Next.js Pages Router behavior are not verified.
+- Tested in jsdom only so far. Real-browser behavior is not verified. Next.js needs version 15.3 or newer (for `instrumentation-client.ts`) on both routers.
 - Strict Mode and hydration: each committed render is counted once even though React double-invokes render in development (checked on React 18 and 19 in jsdom).
 - Overhead: about 2 microseconds per rendered component, so one render of 5,000 components takes roughly 11 ms longer in a jsdom benchmark (`docs/spikes/`). The event buffer holds 5,000 events by default; raise `maxEvents` for huge trees.
 - React Compiler: compiled components are recognised and the renders it skips are simply not seen (checked in jsdom, see `docs/spikes/`). Not checked in a full Vite or Next.js build.
@@ -188,7 +188,7 @@ The README tables above are generated from the code. `pnpm test` fails if they a
 
 - Open files in the editor directly, without a browser prompt (Vite plugin)
 - Regression checks in CI from exported reports
-- Next.js Pages Router, and checking App Router in a real browser
+- Checking App Router and Pages Router in a real browser
 - HTML report export, timeline, custom rules API
 - Hook and static analysis, publish `renderwise` to npm
 

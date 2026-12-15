@@ -1,6 +1,6 @@
 # Spike 1: hook timing (can renderwise install the hook before react-dom?)
 
-Result: **pass in jsdom for Vite (React 18 and 19) and Next.js 15 App Router. Real browsers and Pages Router: not checked yet.**
+Result: **pass in jsdom for Vite (React 18 and 19) and Next.js 15 App Router. Real browsers: not checked yet. Pages Router: see `08-next-pages-router.md`.**
 
 ## What was checked
 
@@ -16,5 +16,4 @@ Result: **pass in jsdom for Vite (React 18 and 19) and Next.js 15 App Router. Re
 ## Not checked
 
 - A real browser (only jsdom).
-- Next.js Pages Router.
 - Strict Mode and hydration: see `07-strict-mode-hydration.md` (pass in jsdom).
